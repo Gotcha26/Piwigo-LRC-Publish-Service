@@ -716,8 +716,8 @@ local function prefsDialog(f, propertyTable)
 										writable and "Yes" or "No (read-only)",
 										statusFont(writable)))
 
-									-- Enable Video button if not ready and companion is available
-									if not videoReady and videoSupport.companionAvailable then
+									-- Enable Video button if not ready: a Pro method of the Companion
+									if not videoReady and videoSupport.companionAvailable and videoSupport.companionProActive then
 										table.insert(rows, dlgF:spacer { height = 6 })
 										table.insert(rows, dlgF:row {
 											dlgF:static_text { title = "", width = colLabel },

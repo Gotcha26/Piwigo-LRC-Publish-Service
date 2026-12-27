@@ -19,6 +19,9 @@
 
 local vtk_core = {}
 
+-- PHP's default upload_max_filesize, assumed when no Companion gives the real one
+local DEFAULT_MAX_BYTES = 2 * 1024 * 1024
+
 -- ---------------------------------------------------------------------------
 -- vtk_core.preScan
 -- Scan the export session for video files BEFORE rendering starts.
@@ -85,7 +88,11 @@ end
 -- vtk_core.checkServerSupport
 -- Check Piwigo server video capabilities.
 -- Also removes blocked videos from the export session.
--- Returns: videoUploadBlocked, serverMaxBytes, companionAvailable
+-- Returns: videoUploadBlocked, serverMaxBytes, companionAvailable, abort
+--
+-- Videos are blocked only when the server is known to refuse them. A Pro licence is not needed to
+-- publish: without it (or without the Companion) companionAvailable is false, and only the Pro
+-- extras are skipped (poster, dimensions, extended details).
 --
 -- NOTE: exportSession, batchVideoCount, batchTotalCount, videoPhotos,
 --       publishService, and PWStatusManager are needed for side-effects
@@ -126,70 +133,52 @@ function vtk_core.checkServerSupport(propertyTable, videoPhotos, batchVideoCount
     if not videoSupport.status then
         videoUploadBlocked = true
         table.insert(warnings, "- Cannot verify server video support (connection issue).")
-    elseif not videoSupport.companionAvailable then
-        companionAvailable = false
-        videoUploadBlocked = true
-        table.insert(warnings, "- The 'Lightroom Companion' plugin is not installed on your Piwigo server.")
-        table.insert(warnings, "  Without it, video upload cannot be authorized.")
-        table.insert(warnings, "\nInstall and activate the 'Lightroom Companion' plugin in Piwigo,")
-        table.insert(warnings, "then use 'Server Info' > 'Enable Video Support' to configure the server.")
-    elseif not videoSupport.companionProActive then
-        -- Reachable but NOT licensed: since lightroom_companion #231, a Free (unlicensed)
-        -- server also answers getConfig (read-only diagnostics), so mere reachability no
-        -- longer proves a Pro licence. Gate on the server's own verdict, never on
-        -- video_ready alone — an admin could set upload_form_all_types/file_ext by hand
-        -- on a Free server without ever holding a Pro licence, which would otherwise let
-        -- video upload through while the write methods (setRepresentative/setVideoInfo/
-        -- setVideoMeta) still fail server-side, silently degrading the upload.
-        companionAvailable = false
-        videoUploadBlocked = true
-        table.insert(warnings, "- The 'Lightroom Companion' plugin is installed but not licensed (Pro).")
-        table.insert(warnings, "  Without an active Pro licence, video upload cannot be authorized.")
-        table.insert(warnings, "\nActivate a 'Lightroom Companion' Pro licence on your Piwigo server,")
-        table.insert(warnings, "then use 'Server Info' > 'Enable Video Support' to configure the server.")
     else
-        companionAvailable = true
-        local cfg = videoSupport.serverConfig
-        if cfg and cfg.piwigo then
-            if cfg.piwigo.video_ready then
-                log:info("vtk_core.checkServerSupport - server video_ready = true")
-                if cfg.php and cfg.php.upload_max_filesize then
-                    serverMaxBytes = utils.parsePhpSize(cfg.php.upload_max_filesize)
-                    local postMax = utils.parsePhpSize(cfg.php.post_max_size or "0")
-                    if postMax and postMax > 0 and (not serverMaxBytes or postMax < serverMaxBytes) then
-                        serverMaxBytes = postMax
-                    end
-                    if serverMaxBytes then
-                        log:info("vtk_core.checkServerSupport - server max upload = " .. serverMaxBytes .. " bytes")
-                    end
-                end
-            else
-                videoUploadBlocked = true
-                if not cfg.piwigo.upload_form_all_types then
-                    table.insert(warnings, "- Server does NOT accept all file types (upload_form_all_types = false)")
-                end
-                local vExts = cfg.piwigo.video_ext_configured or {}
-                if type(vExts) ~= "table" or #vExts == 0 then
-                    table.insert(warnings, "- No video extensions configured on the server.")
-                end
-                table.insert(warnings, "\nUse 'Server Info' > 'Enable Video Support' to fix this automatically.")
+        companionAvailable = (videoSupport.companionAvailable and videoSupport.companionProActive) and true or false
+        local cfg = type(videoSupport.serverConfig) == "table" and videoSupport.serverConfig or {}
+        if cfg.php and cfg.php.upload_max_filesize then
+            serverMaxBytes = utils.parsePhpSize(cfg.php.upload_max_filesize)
+            local postMax = utils.parsePhpSize(cfg.php.post_max_size or "0")
+            if postMax and postMax > 0 and (not serverMaxBytes or postMax < serverMaxBytes) then
+                serverMaxBytes = postMax
             end
+        end
+        -- unknown limit: assume PHP's default, bigger files are sent in chunks
+        serverMaxBytes = serverMaxBytes or DEFAULT_MAX_BYTES
+        log:info("vtk_core.checkServerSupport - Pro extras: " .. tostring(companionAvailable) ..
+            ", max upload = " .. serverMaxBytes .. " bytes")
 
-            -- VideoJS only matters when the Companion does not provide its own player (pre-#233)
-            if videoSupport.builtinPlayer then
-                log:info("vtk_core.checkServerSupport - gallery playback by built-in Companion player, VideoJS not required")
-            elseif not videoSupport.videoJsInstalled then
-                table.insert(warnings, "- VideoJS plugin is NOT installed (videos won't play in gallery)")
-            elseif not videoSupport.videoJsActive then
-                table.insert(warnings, "- VideoJS plugin is installed but INACTIVE")
-            end
-
-            if cfg.ffmpeg and not cfg.ffmpeg.installed then
-                log:info("vtk_core.checkServerSupport - FFmpeg not installed (non-blocking)")
-            end
-        else
+        if cfg.piwigo and not cfg.piwigo.video_ready then
             videoUploadBlocked = true
-            table.insert(warnings, "- Companion plugin responded but returned no configuration data.")
+            if not cfg.piwigo.upload_form_all_types then
+                table.insert(warnings, "- Server does NOT accept all file types (upload_form_all_types = false)")
+            end
+            local vExts = cfg.piwigo.video_ext_configured or {}
+            if type(vExts) ~= "table" or #vExts == 0 then
+                table.insert(warnings, "- No video extensions configured on the server.")
+            end
+            if companionAvailable then
+                table.insert(warnings, "\nUse 'Server Info' > 'Enable Video Support' to fix this automatically.")
+            else
+                table.insert(warnings, "\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:")
+                table.insert(warnings, "set $conf['upload_form_all_types'] = true; and add the video extensions to $conf['file_ext'].")
+            end
+        elseif not cfg.piwigo then
+            -- no Companion to ask: the server answers for itself when the video is sent
+            log:info("vtk_core.checkServerSupport - server video configuration unknown, trying")
+        end
+
+        -- VideoJS only matters when the Companion does not provide its own player (Free, or pre-#233)
+        if videoSupport.builtinPlayer then
+            log:info("vtk_core.checkServerSupport - gallery playback by built-in Companion player, VideoJS not required")
+        elseif not videoSupport.videoJsInstalled then
+            table.insert(warnings, "- VideoJS plugin is NOT installed (videos won't play in gallery)")
+        elseif not videoSupport.videoJsActive then
+            table.insert(warnings, "- VideoJS plugin is installed but INACTIVE")
+        end
+
+        if cfg.ffmpeg and not cfg.ffmpeg.installed then
+            log:info("vtk_core.checkServerSupport - FFmpeg not installed (non-blocking)")
         end
     end
 
@@ -214,38 +203,6 @@ function vtk_core.checkServerSupport(propertyTable, videoPhotos, batchVideoCount
             LrDialogs.message("Video Upload Blocked", reason, "critical")
         end
     else
-        -- Per-file size check (only when VTK is disabled)
-        if serverMaxBytes and not propertyTable.vtkEnabled then
-            local oversizedVideos = {}
-            for idx = #videoPhotos, 1, -1 do
-                local vEntry = videoPhotos[idx]
-                local vPhoto = vEntry.photo
-                if vEntry.republishMode ~= "metadata_only" then
-                    local vName = vPhoto:getFormattedMetadata("fileName") or "unknown"
-                    local filePath = vPhoto:getRawMetadata("path")
-                    if filePath then
-                        local attrs = LrFileUtils.fileAttributes(filePath)
-                        if attrs and attrs.fileSize and attrs.fileSize > serverMaxBytes then
-                            local sizeMB = string.format("%.1f", attrs.fileSize / (1024*1024))
-                            local limitMB = string.format("%.1f", serverMaxBytes / (1024*1024))
-                            log:info("vtk_core.checkServerSupport - removing oversized video: " .. vName
-                                .. " (" .. sizeMB .. " MB > " .. limitMB .. " MB)")
-                            table.remove(videoPhotos, idx)
-                            table.insert(oversizedVideos, vName .. " (" .. sizeMB .. " MB)")
-                        end
-                    end
-                end
-            end
-            if #oversizedVideos > 0 then
-                local limitMB = string.format("%.1f", serverMaxBytes / (1024*1024))
-                LrDialogs.message("Video Too Large",
-                    "The following video(s) exceed the server upload limit (" .. limitMB .. " MB):\n\n"
-                    .. "- " .. table.concat(oversizedVideos, "\n- ")
-                    .. "\n\nThese videos will be skipped. Other files will still be published.",
-                    "warning")
-            end
-        end
-
         if #warnings > 0 then
             local warningText = table.concat(warnings, "\n")
             LrDialogs.message("Video Support Warning",
