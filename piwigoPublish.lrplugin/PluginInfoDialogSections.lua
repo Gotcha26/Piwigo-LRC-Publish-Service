@@ -38,7 +38,6 @@ local GITHUB_URL = "https://github.com/Gotcha26/PiwigoPublish-lrc-plugin"
 -- Visible frame measured at about 580 px: no row may exceed it, otherwise the whole section
 -- widens and right-aligned buttons are clipped
 local TEXT_WIDTH = 520       -- text spanning a whole group box
-local RADIO_TEXT_WIDTH = 360 -- radio button label followed by a push button on the same row
 local CREDIT_TEXT_WIDTH = 300 -- left column of the header ("Made in England...")
 
 -- *************************************************
@@ -55,6 +54,23 @@ local function resetPluginPrefs(prefix)
         else
             prefs[k] = nil
         end
+    end
+end
+
+-- The dialog offers one choice out of three; the two stored preferences (read by Init.lua)
+-- are unchanged, so an existing setting is kept
+local function logModeFromPrefs()
+    if not prefs.debugEnabled then
+        return "off"
+    end
+    return prefs.debugToFile and "file" or "console"
+end
+
+local function applyLogPrefs()
+    if prefs.debugEnabled then
+        log:enable(prefs.debugToFile and "logfile" or "print")
+    else
+        log:disable()
     end
 end
 
@@ -80,19 +96,9 @@ function PluginInfoDialogSections.startDialog(propertyTable)
         prefs.checkUpdatesOnStartup = true
     end
 
-    -- Apply debug settings
-    if prefs.debugEnabled then
-        if prefs.debugToFile then
-            log:enable("logfile")
-        else
-            log:enable("print")
-        end
-    else
-        log:disable()
-    end
+    applyLogPrefs()
 
-    propertyTable.debugEnabled = prefs.debugEnabled
-    propertyTable.debugToFile = prefs.debugToFile
+    propertyTable.logMode = logModeFromPrefs()
     propertyTable.checkUpdatesOnStartup = prefs.checkUpdatesOnStartup
     propertyTable.debugFailedUpload = prefs.debugFailedUpload
 
@@ -317,31 +323,23 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
 
                 f:row {
                     f:radio_button {
-                        value = bind 'debugEnabled',
-                        checked_value = false,
+                        value = bind 'logMode',
+                        checked_value = "off",
                         title = LOC "$$$/Piwigo/PluginInfoDialogSections/LoggingOff=Logging off",
                     },
                     f:spacer { fill_horizontal = 1 },
                 },
 
                 f:row {
-                    -- A radio button title does not wrap: label moved to a neighbouring
-                    -- static_text, as for the checkboxes below (#25)
                     f:radio_button {
-                        value = bind 'debugEnabled',
-                        checked_value = true,
-                        title = "",
-                    },
-                    f:static_text {
-                        title = LOC "$$$/Piwigo/PluginInfoDialogSections/LoggingLightroomConsoleUnless=Logging on (to Lightroom Console unless 'Log to file' is enabled)",
-                        alignment = 'left',
-                        width = RADIO_TEXT_WIDTH,
-                        height_in_lines = -1,
+                        value = bind 'logMode',
+                        checked_value = "file",
+                        title = LOC "$$$/Piwigo/PluginInfoDialogSections/LoggingToFile=Log to a file (recommended for support)",
                     },
                     f:spacer { fill_horizontal = 1 },
                     f:push_button {
                         title = LOC "$$$/Piwigo/PluginInfoDialogSections/OpenLogFile=Open log file",
-                        enabled = bind 'debugEnabled',
+                        enabled = bind { key = 'logMode', transform = function(value) return value == "file" end },
                         action = function()
                             LrShell.revealInShell(utils.getLogfilePath())
                         end,
@@ -349,22 +347,18 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                 },
 
                 f:row {
-                    f:checkbox {
-                        value = bind 'debugToFile',
-                        enabled = bind 'debugEnabled',
+                    f:radio_button {
+                        value = bind 'logMode',
+                        checked_value = "console",
+                        title = LOC "$$$/Piwigo/PluginInfoDialogSections/LoggingToConsole=Log to the Lightroom console",
                     },
-                    f:static_text {
-                        title = LOC "$$$/Piwigo/PluginInfoDialogSections/LogFileDiskRecommended=Log to file on disk (recommended for sharing with support)",
-                        alignment = 'left',
-                        width = TEXT_WIDTH,
-                        height_in_lines = -1,
-                    },
+                    f:spacer { fill_horizontal = 1 },
                 },
 
                 f:row {
                     f:checkbox {
                         value = bind 'debugFailedUpload',
-                        enabled = bind 'debugEnabled',
+                        enabled = bind { key = 'logMode', transform = function(value) return value ~= "off" end },
                     },
                     f:static_text {
                         title = LOC "$$$/Piwigo/PluginInfoDialogSections/LogExtraInformationFailed=Log extra information for failed uploads (creates PiwigoPublishDebug folder on your desktop)",
@@ -420,18 +414,9 @@ end
 
 -- *************************************************
 function PluginInfoDialogSections.endDialog(propertyTable)
-    prefs.debugEnabled = propertyTable.debugEnabled
-    prefs.debugToFile = propertyTable.debugToFile
+    prefs.debugEnabled = propertyTable.logMode ~= "off"
+    prefs.debugToFile = propertyTable.logMode == "file"
     prefs.checkUpdatesOnStartup = propertyTable.checkUpdatesOnStartup
 
-    -- Apply debug settings
-    if prefs.debugEnabled then
-        if prefs.debugToFile then
-            log:enable("logfile")
-        else
-            log:enable("print")
-        end
-    else
-        log:disable()
-    end
+    applyLogPrefs()
 end
