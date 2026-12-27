@@ -1,241 +1,129 @@
-# Video Publishing with Piwigo Publisher
+[Lire la version FR 🇫🇷](VIDEO-TOOLKIT-USER-GUIDE.fr.md)
+
+# Publishing videos with Piwigo Publisher
 
 > **Who this is for**: Lightroom Classic users who want to publish videos to their Piwigo gallery alongside photos.
 
 ---
 
-## What You Get
-
-With the standard Piwigo Publisher plugin, **photos publish fine — but videos don't**. To enable video publishing, two optional components work together:
+## How it works
 
 ```
-Your Lightroom ──────────────────────────────► Your Piwigo Gallery
-                                                        ▲
-  [Piwigo Publisher plugin]                             │
-         │                                              │
-         ├── Photos ──────────────────────────── upload directly
-         │
-         └── Videos ──► [Video Toolkit] ──► compress ──► upload
-                              ▲
-                    Python + FFmpeg on your computer
+Lightroom Classic ──► photos ─────────────────────────────► Piwigo gallery
+                 └──► videos ──► Video Toolkit (optional) ──►
+                                 Python + FFmpeg, on your computer
 ```
 
-| Component | Where it lives | What it does |
-|-----------|---------------|-------------|
-| **Lightroom Companion** | On your Piwigo server | Tells Lightroom "video uploads are allowed here" |
-| **Video Toolkit (VTK)** | On your computer | Compresses videos before upload |
+Videos can be published as they are. The **Video Toolkit** is optional: it compresses them on your computer before upload and creates their poster image.
 
-Both are **optional but recommended**. Without the Companion, videos are blocked entirely. Without VTK, videos are uploaded as Lightroom renders them — usually fine for small files, risky for large ones.
+What your Piwigo server provides:
+
+| On the server | What you get |
+| --- | --- |
+| Video files accepted (required) | Videos are published |
+| Lightroom Companion with a **Pro** licence | Poster, dimensions and video details, one-click server setup, built-in player |
+| VideoJS plugin | Video playback, when you have no built-in player |
+
+A Pro licence is **not** needed to publish videos.
 
 ---
 
-## Before You Start
+## Before you start
 
 ### On your Piwigo server
 
-1. Install the **Lightroom Companion** plugin (copy the `lightroom_companion/` folder into Piwigo's `plugins/` directory)
-2. In Piwigo admin → Plugins → activate **Lightroom Companion**
-3. Go to **Plugins → Lightroom Companion** → click **"Enable Video Support"**
-4. Install the **VideoJS** plugin from the Piwigo plugin browser — without it, videos won't play in the gallery
+1. Allow video files:
+   - with [Lightroom Companion](https://fr.piwigo.org/ext/index.php?eid=1088) Pro: in the publish service settings, click **Server Info**, then **Enable Video Support**;
+   - otherwise: in `local/config/config.inc.php`, set `$conf['upload_form_all_types'] = true;` and add the video extensions (such as `mp4`) to `$conf['file_ext']`.
+2. Without the built-in player, install and activate the [VideoJS](https://fr.piwigo.org/ext/index.php?eid=610) plugin.
 
-### On your computer
+### On your computer (for the Video Toolkit only)
 
-Install these three tools (all free):
+| Tool | Why | Download |
+| --- | --- | --- |
+| **Python 3.8+** | Runs the Video Toolkit | [python.org](https://www.python.org/downloads/) |
+| **FFmpeg** (includes FFprobe) | Reads and compresses videos | [ffmpeg.org](https://ffmpeg.org/download.html) |
+| **ExifTool** (optional) | Copies GPS, date and keywords to the compressed file | [exiftool.org](https://exiftool.org/) |
 
-| Tool | Why you need it | Download |
-|------|----------------|---------|
-| **Python 3.8+** | Runs the Video Toolkit | [python.org/downloads](https://www.python.org/downloads/) |
-| **FFmpeg** | Compresses the video | [ffmpeg.org/download](https://ffmpeg.org/download.html) |
-| **ExifTool** *(optional)* | Copies GPS, date, keywords to the compressed file | [exiftool.org](https://exiftool.org/) |
+On Windows, in a terminal:
 
-> For platform-specific installation instructions (winget, brew, apt, manual), see [`INSTALL.md`](INSTALL.md).
-
-**Windows shortcut** — open a terminal and run:
 ```cmd
 winget install Python.Python.3
 winget install Gyan.FFmpeg
 winget install OliverBetz.ExifTool
 ```
 
-> **Shortcut from Lightroom**: in the publish service settings → Video Settings → Advanced, each tool path has a **Download** button that opens the official page directly.
+For macOS, Linux and manual installation, see [INSTALL.md](INSTALL.md).
 
 ---
 
-## Setting Up in Lightroom
+## Settings in Lightroom
 
-Open your Piwigo publish service settings (right-click → Edit Settings). Scroll down to **Video Settings**.
+Open the publish service settings (right-click the service, **Edit Settings**) and go to **Video Settings**.
 
-```
-┌─ Video Settings ──────────────────────────────────┐
-│ Video Toolkit                                      │
-│   ☑ Include video files in publications            │
-│   ☑ Enable Video Toolkit (local transcoding)       │
-│                                                    │
-│ Encoding Settings                                  │
-│   Default preset:  [ Medium (720p) ▼ ]             │
-│   Hardware accel:  [ Auto (detect GPU) ▼ ]         │
-│   Poster thumbnail: ☑ Generate poster (JPG)        │
-│   Poster at: [ 10 ] % of duration                  │
-│                                                    │
-│ Status                                             │
-│   Use 'Check Tools' to verify installation.        │
-│   [ Check Tools... ]                               │
-│                                                    │
-│ Advanced — Tool Paths                              │
-│   Python:   C:\Python3\python.exe    [ Download ]  │
-│   FFmpeg:   C:\ffmpeg\ffmpeg.exe     [ Download ]  │
-│   FFprobe:  C:\ffmpeg\ffprobe.exe    [ Download ]  │
-│   ExifTool: C:\exiftool.exe          [ Download ]  │
-│   Presets file: (built-in presets)                 │
-└────────────────────────────────────────────────────┘
-```
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Include video files in publications | On | When off, videos are left out of the publication |
+| Enable Video Toolkit (local transcoding) | Off | When off, original files are uploaded |
+| Default preset | Medium (720p) | Quality used for all videos; a collection can override it |
+| Hardware accel | Auto | Uses your graphics card when possible |
+| Generate poster (JPG) | On | Creates the cover image of the video |
+| Poster at | 10 % | Position of the cover image in the video |
+| Advanced - Tool Paths | empty | Leave empty for automatic detection |
+| Presets file | built-in | Your own `presets.json`, if you have one |
 
-**Step by step:**
-
-1. Check **"Include video files in publications"**
-2. Check **"Enable Video Toolkit"**
-3. Click **"Check Tools…"** — it verifies Python, FFmpeg and ExifTool, and fills in the paths automatically
-4. If the check passes, you're ready
+Ticking **Enable Video Toolkit** checks the tools right away. **Check Tools...** runs the same check again and fills in the paths it found. Each tool path has a **Download** button.
 
 ---
 
-## Choosing a Quality Preset
+## Choosing a preset
 
-The preset controls how much the video is compressed before upload. Pick based on your typical source material and your server's storage capacity.
+| Preset | Maximum size | At most about | Suggested for |
+| --- | --- | --- | --- |
+| Small (480p) | 854×480 | 8 MB/min | Small hosting, mobile viewing |
+| Medium (720p) | 1280×720 | 23 MB/min | Most galleries (default) |
+| Large (1080p) | 1920×1080 | 46 MB/min | HD |
+| XLarge (1440p) | 2560×1440 | 92 MB/min | 2K sources |
+| XXL (2160p) | 3840×2160 | 180 MB/min | 4K |
+| Origin (no transcode) | unchanged | size of the source | Files already suited to the web |
 
-| Preset | Max size | Typical file | Best for |
-|--------|----------|-------------|---------|
-| **Small (480p)** | 854×480 | ~30 MB/min | Shared hosting, mobile viewing |
-| **Medium (720p)** | 1280×720 | ~90 MB/min | **Good default** for most galleries |
-| **Large (1080p)** | 1920×1080 | ~200 MB/min | HD quality, VPS or dedicated server |
-| **XLarge (1440p)** | 2560×1440 | ~400 MB/min | 2K sources |
-| **XXL (2160p)** | 3840×2160 | ~750 MB/min | 4K archival |
-| **Origin** | unchanged | varies | Already web-ready files |
+- A video is never enlarged.
+- An H.264 video (not HDR) that already fits the preset is copied without re-encoding: its size stays that of the source, which can exceed the figure above.
+- **Origin** does not re-encode: an HEVC video stays HEVC and may not play in every browser.
 
-> **Good to know**: if your source is smaller than the preset's maximum, it stays at its original size. A 720p video processed with "Large (1080p)" stays at 720p — it is never upscaled.
-
-> **Origin preset**: the file is uploaded as-is, without any compression. Use it only if the video is already in a web-friendly format (H.264 MP4) and is not too large.
-
----
-
-## What Happens When You Click "Publish"
-
-```
-You click Publish
-        │
-        ▼
-Plugin scans the batch
-        │
-        ├─ No videos? ──► publish photos normally (done)
-        │
-        └─ Videos found?
-                │
-                ▼
-        Ask the Piwigo server: "Are video uploads allowed?"
-                │
-                ├─ No (Companion not installed, or video not enabled)
-                │       └──► Videos removed from batch, photos continue
-                │             A message tells you which videos were skipped and why
-                │
-                └─ Yes
-                        │
-                        ▼
-                Video Toolkit compresses each video
-                        │
-                        ├─ Already compressed recently? ──► skip (uses cache)
-                        │
-                        └─ New or changed? ──► compress with FFmpeg
-                                │
-                                ▼
-                        Generate poster image (JPG cover)
-                                │
-                                ▼
-                        Upload compressed video + poster to Piwigo
-                                │
-                                ▼
-                        Delete local compressed copy (the original is untouched)
-```
-
-**Your original video file is never modified or deleted.**
+> **Version 3.0.0 only:** do not use **Origin**, it can destroy video files on your computer. Fixed in the next version.
 
 ---
 
-## GPU Acceleration
+## When you click Publish
 
-If you have a compatible GPU (NVIDIA, AMD, Intel), VTK can use it to speed up compression.
+1. The plugin checks whether your server accepts videos. If it does not, a message explains why and the photos are still published.
+2. With the Video Toolkit, a message announces the processing. **Lightroom may appear frozen** until it ends. HDR videos are converted to standard colours, which can take several minutes each.
+3. Videos larger than the server upload limit are sent in pieces. Without Lightroom Companion, that limit is unknown and 2 MB is assumed.
+4. With Lightroom Companion Pro, the poster and video details are sent too.
 
-| Mode | What it does |
-|------|-------------|
-| **Auto** *(recommended)* | Detects your GPU and uses it if available; falls back to CPU silently |
-| **CPU only** | Always uses the processor — slower but works everywhere |
-| **GPU (force)** | Forces GPU; retries with CPU automatically if the GPU fails |
-
-> **Note**: most videos from a camera (SDR H.264) are simply **remuxed** — the video stream is copied as-is with no re-encoding. GPU acceleration only applies when actual encoding is needed (typically HDR footage that must be converted to SDR). For day-to-day use, the GPU setting rarely makes a visible difference.
+From version 100.0.0, compressed files are written to a temporary folder and your original videos are never modified. The toolkit keeps a small `.vtk` folder beside each processed video. Publishing a video again processes it again.
 
 ---
 
-## The Poster Image
+## Good to know
 
-The poster is the cover image displayed in your Piwigo gallery before the video plays.
-
-- VTK extracts a frame from the video at a configurable position (default: 10% into the video)
-- The Lightroom Companion plugin processes it server-side: resize, optional film-strip border, optional play-button overlay
-- You can adjust the frame position with **"Poster at: N % of duration"**
-
----
-
-## Points to Watch
-
-### Server storage
-Videos are large. 10 videos at 100 MB each = 1 GB consumed on your server. Check your hosting plan's disk quota before bulk publishing.
-
-### Shared hosting
-If your Piwigo is on shared hosting (OVH, o2switch, etc.):
-- Use **Small (480p)** or **Medium (720p)** presets to keep files manageable
-- Publish **a few videos at a time** rather than 50 at once
-- The plugin handles large files automatically via chunked upload — no manual workaround needed
-
-### VideoJS is required for playback
-Without the [VideoJS plugin](https://fr.piwigo.org/ext/index.php?eid=610) on Piwigo, uploaded videos will show as broken or not play. Install it from the Piwigo plugin browser before publishing your first video.
-
-### ExifTool is optional but useful
-Without ExifTool, the compressed video will lose its GPS location, capture date, title and keywords. If these matter to you (especially GPS for travel photos/videos), install ExifTool.
-
-### First-time setup
-Always click **"Check Tools…"** after installation. It validates everything, fills in the paths, and shows a clear OK or error message. Do not skip this step.
+- **Server space:** 10 videos of 100 MB use 1 GB of your hosting quota.
+- **Small hosting:** choose Small or Medium, and publish a few videos at a time.
+- **Without ExifTool**, a compressed video may lose its GPS position, capture date, title and keywords.
+- **Publishing a large video again:** when it was sent in pieces, Piwigo finds it by its file name. If the name changed (another preset), a new video is created and the old one stays online.
+- **Interrupted upload of a large video:** Piwigo keeps the pieces already received. Check the video after a new attempt.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Likely cause | Fix |
-|---------|-------------|-----|
-| Videos skipped silently | Companion not installed or video not enabled | Install Companion, click "Enable Video Support" in its admin page |
-| "Check Tools" fails | Python or FFmpeg not found | Install the missing tool, then click Check Tools again — paths are filled automatically |
-| Video uploads but won't play | VideoJS not installed | Install VideoJS from Piwigo plugin browser |
-| Poster image missing or wrong frame | Poster at % too early/late | Adjust "Poster at" (try 5–20%) |
-| Upload very slow | Large file, slow connection | Use a smaller preset; the plugin uses chunked upload automatically for large files |
-| GPS / date missing on video | ExifTool not installed | Install ExifTool and click Check Tools again |
-
----
-
-## Quick Reference Card
-
-```
-FIRST TIME:
-  Server side  → Install Lightroom Companion → Enable Video Support → Install VideoJS
-  Your machine → Install Python + FFmpeg (+ ExifTool) → Check Tools in Lightroom
-
-DAILY USE:
-  Include videos in collection → click Publish → done
-  (VTK compresses automatically, cache avoids re-compressing unchanged videos)
-
-PRESET CHOICE:
-  Shared hosting  → Small (480p)
-  Standard use    → Medium (720p)   ← recommended default
-  HD gallery      → Large (1080p)
-  Already encoded → Origin
-
-IF SOMETHING GOES WRONG:
-  Check Tools... → read the message → fix the indicated issue
-```
+| Problem | What to do |
+| --- | --- |
+| "Video Upload Blocked" | The server does not accept videos: see [On your Piwigo server](#on-your-piwigo-server) |
+| "Video Publishing Disabled" | Tick **Include video files in publications** |
+| Check Tools fails | Install the missing tool, or set its path under **Advanced - Tool Paths** |
+| The video is online but does not play | Install VideoJS; for an HEVC video, use a preset other than Origin |
+| No poster | It needs the Video Toolkit and Lightroom Companion Pro |
+| Wrong poster image | Change **Poster at** (for example 5 to 20 %) |
+| GPS or date missing | Install ExifTool |
