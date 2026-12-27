@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Plugin Localization - FR
 -- Generated: 2026-12-27 20:03:13
--- Total keys: 838
+-- Total keys: 839
 -- Source: SYNC
 -- =============================================================================
 
@@ -400,6 +400,7 @@
 "$$$/Piwigo/PiwigoAPI/LinkedAlbumSame=Non liée : l'album de même nom est utilisé par une autre collection"
 "$$$/Piwigo/PiwigoAPI/NoServerPluginSet=aucun plugin serveur ne peut définir l'ordre de tri de l'album"
 "$$$/Piwigo/PiwigoAPI/NothingCreateLink=Rien à créer ni à lier."
+"$$$/Piwigo/PiwigoAPI/Of=sur"
 "$$$/Piwigo/PiwigoAPI/NoticeShown=Cet avertissement ne sera plus affiché pour ce serveur, sauf si les avertissements disparaissent puis reviennent."
 "$$$/Piwigo/PiwigoAPI/PhpErrors=des erreurs PHP.\n\n"
 "$$$/Piwigo/PiwigoAPI/PiwigoColon=(Piwigo :"

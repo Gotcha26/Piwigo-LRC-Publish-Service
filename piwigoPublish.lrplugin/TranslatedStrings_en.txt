@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Plugin Localization - EN
 -- Generated: 2026-12-27 19:54:32
--- Total keys: 838
+-- Total keys: 839
 -- SOURCE: Extractor
 -- =============================================================================
 
@@ -304,6 +304,7 @@
 "$$$/Piwigo/PiwigoAPI/NoServerPluginSet=no server plugin can set the album sort order"
 "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
 "$$$/Piwigo/PiwigoAPI/NothingCreateLink=Nothing to create or link."
+"$$$/Piwigo/PiwigoAPI/Of=of"
 "$$$/Piwigo/PiwigoAPI/NoticeShown=This notice will not be shown again for this server, unless the warnings stop and come back."
 "$$$/Piwigo/PiwigoAPI/PhpErrors=of PHP errors.\n\n"
 "$$$/Piwigo/PiwigoAPI/Piwigo=in Piwigo"

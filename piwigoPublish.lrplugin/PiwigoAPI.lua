@@ -1052,7 +1052,7 @@ local function createCollectionsFromCatHierarchy(catNode, parentNode, propertyTa
 
 
     statusData.numAlbumsProcessed = statusData.numAlbumsProcessed + 1
-    progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processed=Processed" .. " " .. statusData.numAlbumsProcessed .. " of " .. statusData.numAlbums)
+    progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processed=Processed" .. " " .. statusData.numAlbumsProcessed .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. statusData.numAlbums)
     progressScope:setPortionComplete(statusData.numAlbumsProcessed, statusData.numAlbums)
     if progressScope:isCanceled() then
         return statusData
@@ -2002,7 +2002,7 @@ function PiwigoAPI.importAlbums(propertyTable)
             if progressScope:isCanceled() then
                 break
             end
-            progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processed=Processed" .. " " .. statusData.numAlbumsProcessed .. " of " .. statusData.numAlbums)
+            progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processed=Processed" .. " " .. statusData.numAlbumsProcessed .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. statusData.numAlbums)
             progressScope:setPortionComplete(statusData.numAlbumsProcessed, statusData.numAlbums)
 
             local parentNode = "" -- set to empty string to start at publishservice collection root
@@ -3744,7 +3744,7 @@ local function createSpecialCollections(context, propertyTable)
 
     for s, thisSet in pairs(allSets) do
         progressScope:setPortionComplete(s, #allSets)
-        progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processing=Processing" .. " " .. s .. " of " .. #allSets .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CollctionSets=collction sets")
+        progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processing=Processing" .. " " .. s .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. #allSets .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CollctionSets=collction sets")
         local remoteId = thisSet:getRemoteId()
         local name = thisSet:getName()
         local scName = PiwigoAPI.buildSpecialCollectionName(name)

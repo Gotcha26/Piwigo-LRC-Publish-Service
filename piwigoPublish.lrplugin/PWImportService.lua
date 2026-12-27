@@ -217,8 +217,8 @@ local function processSmartCollectionQueue(smartColls, publishService, propertyT
                 end
                 stats.imagesCloned = stats.imagesCloned + 1
                 progressScope:setPortionComplete(stats.imagesCloned, stats.images)
-                progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "..." ..
-                    stats.imagesCloned .. " of " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
+                progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "... " ..
+                    stats.imagesCloned .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
             end
         end
 
@@ -293,8 +293,8 @@ local function populateCollections(stdColls, smartColls, publishService, propert
                             PiwigoAPI.storeMetaData(catalog, lrPhoto, pluginData)
                             stats.imagesCloned = stats.imagesCloned + 1
                             progressScope:setPortionComplete(stats.imagesCloned, stats.images)
-                            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "..." ..
-                                stats.imagesCloned .. " of " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
+                            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "... " ..
+                                stats.imagesCloned .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
                         else
                             -- album / photo don't exist on Piwigo
                             -- add photo but don't set and piwigo details
@@ -319,8 +319,8 @@ local function populateCollections(stdColls, smartColls, publishService, propert
                 end, { timeout = 120 })
                 stats.imagesCloned = stats.imagesCloned + #lrPhotosToAdd
                 progressScope:setPortionComplete(stats.imagesCloned, stats.images)
-                progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "..." ..
-                    stats.imagesCloned .. " of " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
+                progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningImages=Cloning Images" .. "... " ..
+                    stats.imagesCloned .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. stats.images .. " " .. LOC "$$$/Piwigo/PWImportService/Images=images")
             end
         end
     end
@@ -433,9 +433,9 @@ local function createTree(nodes, parentSet, publishService, created, childrenInd
             end
             stats.collectionsCloned = stats.collectionsCloned + 1
             progressScope:setPortionComplete(stats.collectionsCloned, stats.collections)
-            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningCollections=Cloning Collections" .. "..." ..
+            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningCollections=Cloning Collections" .. "... " ..
                 stats.collectionsCloned ..
-                " of " .. stats.collections + stats.collectionSets + stats.smartCollections .. " " .. LOC "$$$/Piwigo/PWImportService/Collections=collections")
+                " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. stats.collections + stats.collectionSets + stats.smartCollections .. " " .. LOC "$$$/Piwigo/PWImportService/Collections=collections")
             -- recurse into children (if any)
             local children = childrenIndex[node.id]
             if children then
@@ -478,9 +478,9 @@ local function createTree(nodes, parentSet, publishService, created, childrenInd
             end
             stats.collectionsCloned = stats.collectionsCloned + 1
             progressScope:setPortionComplete(stats.collectionsCloned, stats.collections)
-            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningCollections=Cloning Collections" .. "..." ..
+            progressScope:setCaption(LOC "$$$/Piwigo/PWImportService/CloningCollections=Cloning Collections" .. "... " ..
                 stats.collectionsCloned ..
-                " of " .. stats.collections + stats.collectionSets + stats.smartCollections .. " " .. LOC "$$$/Piwigo/PWImportService/Collections=collections")
+                " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. stats.collections + stats.collectionSets + stats.smartCollections .. " " .. LOC "$$$/Piwigo/PWImportService/Collections=collections")
         end
     end
 end

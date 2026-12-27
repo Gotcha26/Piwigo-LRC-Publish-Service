@@ -178,7 +178,7 @@ local function sendMetadataForSelection(service)
             break
         end
         progressScope:setPortionComplete(pp, #selPhotos)
-        progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processing=Processing" .. " " .. pp .. " of " .. #selPhotos .. " " .. LOC "$$$/Piwigo/PWExtraOptions/Photographs=photographs")
+        progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processing=Processing" .. " " .. pp .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. #selPhotos .. " " .. LOC "$$$/Piwigo/PWExtraOptions/Photographs=photographs")
 
         local thisPubPhoto = utils.findPhotoInCollectionSet(useSource, lrPhoto)
         if not thisPubPhoto then
@@ -554,7 +554,7 @@ removeExtraPhotos = function(publishSettings, catalog, service, useCollection, c
             PWStatusManager.touchBusy(busyToken)
             if scope:isCanceled() then break end
             scope:setPortionComplete(i - 1, #toRemove)
-            scope:setCaption(LOC "$$$/Piwigo/PWExtraOptions/Removing=Removing" .. " " .. i .. " of " .. #toRemove .. " - " .. e.file)
+            scope:setCaption(LOC "$$$/Piwigo/PWExtraOptions/Removing=Removing" .. " " .. i .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. #toRemove .. " - " .. e.file)
 
             local callStatus = PiwigoAPI.removeImageFromCategory(publishSettings, e.id, catId)
             if callStatus.status then
