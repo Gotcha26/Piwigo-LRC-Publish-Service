@@ -792,18 +792,18 @@ local function syncCurrentAlbumSortNow(service)
     end
 
     if not PiwigoAPI.login(publishSettings) then
-        LrDialogs.message("Sync Current Album Sort Now",
-            "Cannot connect to Piwigo at " .. tostring(publishSettings.host), "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SyncCurrentAlbumSort=Sync Current Album Sort Now",
+            LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host), "warning")
         return false
     end
 
     local orderStatus = PiwigoAPI.setAlbumRankOrder(publishSettings, categoryId)
     if not orderStatus.available then
         LrDialogs.message(
-            "Album sort mode not set on Piwigo",
-            "Setting it needs an up-to-date Lightroom Companion plugin (Free edition is enough) " ..
-            "installed and active on your Piwigo server.\n" ..
-            "Without it, set album sort order manually in Piwigo (Album -> Edit -> Sort order: Manual).",
+            LOC "$$$/Piwigo/PWExtraOptions/AlbumSortModeSet=Album sort mode not set on Piwigo",
+            LOC "$$$/Piwigo/PWExtraOptions/SettingNeedsUp=Setting it needs an up-to-date Lightroom Companion plugin (Free edition is enough)" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/InstalledActiveYourPiwigo=installed and active on your Piwigo server.\n" ..
+            LOC "$$$/Piwigo/PWExtraOptions/WithoutSetAlbumSort=Without it, set album sort order manually in Piwigo (Album -> Edit -> Sort order: Manual).",
             "warning"
         )
     elseif not orderStatus.status then

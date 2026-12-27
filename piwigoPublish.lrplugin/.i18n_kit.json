@@ -612,6 +612,70 @@
       {
         "file": "vtk_ui.lua",
         "text": "(built-in presets)"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Albums to create on Piwigo"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Collections to link to the Piwigo album of the same name"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Left unchanged, album elsewhere or named differently on Piwigo"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Not created, the collection set has no Piwigo album"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Not linked, album of the same name used by another collection"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "  ... and %d more (see the log file)"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Nothing to create or link."
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Of these, collections whose Piwigo album no longer exists: "
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Special collections to update to match their set: "
+      },
+      {
+        "file": "PublishTask.lua",
+        "text": "\n\nThis album is private on Piwigo: an album created under a private album is always private."
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "  (Piwigo: "
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "(check that the display of PHP errors is turned off on the host)"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "Empty reply from the server"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "HTTP error "
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "The server reply is not JSON"
+      },
+      {
+        "file": "PiwigoAPI.lua",
+        "text": "The server returned HTML/PHP output instead of JSON "
       }
     ],
     "ignore": [
@@ -946,5 +1010,9 @@
     ]
   },
   "display_functions": {},
-  "ignore_functions": {}
+  "ignore_functions": {
+    "fail": [
+      0
+    ]
+  }
 }

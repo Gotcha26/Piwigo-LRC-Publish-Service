@@ -248,22 +248,24 @@ local function updateExistingAlbum(publishSettings, info, metaData, thisCat)
             { collection = info.publishedCollection, settings = collectionSettings })
     end
 
-    local nowText = collectionSettings.albumPrivate and "private" or "public"
+    -- shown in the messages below only: the status sent to Piwigo stays "private" / "public"
+    local nowText = collectionSettings.albumPrivate and LOC "$$$/Piwigo/PublishTask/PrivateStatus=private"
+        or LOC "$$$/Piwigo/PublishTask/PublicStatus=public"
     if decision == "adopt" then
         LrDialogs.message(
-            "Piwigo Album Visibility",
-            "The visibility stored in Lightroom for album " .. tostring(metaData.name) ..
-            " was out of date: this album is " .. nowText .. " on Piwigo.\n\n" ..
-            "Lightroom has been corrected. The album's visibility was not changed on Piwigo.\n" ..
-            "To change it, edit the album again and use the \"Album is Private\" checkbox.",
+            LOC "$$$/Piwigo/PublishTask/PiwigoAlbumVisibility=Piwigo Album Visibility",
+            LOC "$$$/Piwigo/PublishTask/VisibilityStoredLightroom=The visibility stored in Lightroom for album" .. " " .. tostring(metaData.name) ..
+            " " .. LOC "$$$/Piwigo/PublishTask/OutDateAlbum=was out of date: this album is" .. " " .. nowText .. " " .. LOC "$$$/Piwigo/PublishTask/Piwigo=on Piwigo.\n\n" ..
+            LOC "$$$/Piwigo/PublishTask/LightroomCorrectedAlbum=Lightroom has been corrected. The album's visibility was not changed on Piwigo.\n" ..
+            LOC "$$$/Piwigo/PublishTask/ChangeEditAlbum=To change it, edit the album again and use the \"Album is Private\" checkbox.",
             "info"
         )
     elseif statusRefused then
         LrDialogs.message(
-            "Piwigo Album Visibility",
-            "The visibility of album " .. tostring(metaData.name) .. " could not be changed on Piwigo (" ..
-            (utils.nilOrEmpty(callStatus.statusMsg) and "unknown error" or callStatus.statusMsg) .. ").\n\n" ..
-            "This album is still " .. nowText .. ".",
+            LOC "$$$/Piwigo/PublishTask/PiwigoAlbumVisibility=Piwigo Album Visibility",
+            LOC "$$$/Piwigo/PublishTask/VisibilityAlbum=The visibility of album" .. " " .. tostring(metaData.name) .. " " .. LOC "$$$/Piwigo/PublishTask/CouldChangedPiwigo=could not be changed on Piwigo (" ..
+            (utils.nilOrEmpty(callStatus.statusMsg) and LOC "$$$/Piwigo/PiwigoAPI/UnknownError2=unknown error" or callStatus.statusMsg) .. ").\n\n" ..
+            LOC "$$$/Piwigo/PublishTask/AlbumStill=This album is still" .. " " .. nowText .. ".",
             "warning"
         )
     end
@@ -280,7 +282,7 @@ local function readBackNewAlbumVisibility(publishSettings, info, newCatId)
     syncVisibilityQuietly(publishSettings, info.publishService, newCatId,
         { collection = info.publishedCollection, settings = collectionSettings })
     if collectionSettings.albumPrivate == true and not askedPrivate then
-        return "\n\nThis album is private on Piwigo: an album created under a private album is always private."
+        return LOC "$$$/Piwigo/PublishTask/AlbumPrivatePiwigo=\n\nThis album is private on Piwigo: an album created under a private album is always private."
     end
     return ""
 end

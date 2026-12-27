@@ -220,7 +220,7 @@ local function prefsDialog(f, propertyTable)
 							return
 						end
 						local result = LrDialogs.confirm(LOC "$$$/Piwigo/PiwigoAPI/ImportPiwigoAlbums=Import Piwigo Albums",
-							"Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting (and description, if album descriptions are synchronised) from Piwigo, and become collection sets if the album has sub-albums.",
+							LOC "$$$/Piwigo/PublishDialogSections/YouSureYouWant=Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting (and description, if album descriptions are synchronised) from Piwigo, and become collection sets if the album has sub-albums.",
 							LOC "$$$/Piwigo/PublishDialogSections/Import=Import", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
 						if result == "ok" then
 							LrTasks.startAsyncTask(function()
@@ -264,11 +264,11 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				UIHelpers.wrappedText(f, {
-					title = "Piwigo structure will be checked against local collection / set structure.\nMissing albums are created and unlinked collections linked, after you confirm",
+					title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoStructureCheckedAgainst=Piwigo structure will be checked against local collection / set structure.\nMissing albums are created and unlinked collections linked, after you confirm",
 					font = "<system>",
 					alignment = 'left',
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Piwigo structure will be checked against local collection / set structure. Missing albums are created and unlinked collections linked to the album of the same name. Collections linked to an existing album are never relinked. The changes are shown for confirmation first."
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/PiwigoStructureCheckedAgainst2=Piwigo structure will be checked against local collection / set structure. Missing albums are created and unlinked collections linked to the album of the same name. Collections linked to an existing album are never relinked. The changes are shown for confirmation first."
 				}),
 			},
 

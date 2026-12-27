@@ -113,13 +113,13 @@ end
 local SERVER_OUTPUT_MARK = " - server output: "
 local function describeUndecodableReply(body)
     if type(body) ~= "string" or body:match("^%s*$") then
-        return "Empty reply from the server"
+        return LOC "$$$/Piwigo/PiwigoAPI/EmptyReplyFromServer=Empty reply from the server"
     end
     local text = excerpt(utils.redactString(utils.stripHtml(body:sub(1, 2000))), REPLY_EXCERPT_MAX)
-    local what = "The server reply is not JSON"
+    local what = LOC "$$$/Piwigo/PiwigoAPI/ServerReplyJson=The server reply is not JSON"
     if body:match("^%s*<") then
-        what = "The server returned HTML/PHP output instead of JSON " ..
-            "(check that the display of PHP errors is turned off on the host)"
+        what = LOC "$$$/Piwigo/PiwigoAPI/ServerReturnedHtmlPhp=The server returned HTML/PHP output instead of JSON" .. " " ..
+            LOC "$$$/Piwigo/PiwigoAPI/CheckThatDisplayPhp=(check that the display of PHP errors is turned off on the host)"
     end
     return what .. (text ~= "" and (SERVER_OUTPUT_MARK .. text) or "")
 end
@@ -155,7 +155,7 @@ local function replyFailureMessage(decoded, httpResponse, httpHeaders)
     local status = tonumber(httpHeaders.status)
     local text = describeUndecodableReply(httpResponse)
     if status < 200 or status > 299 then
-        text = "HTTP error " .. tostring(status) .. " - " .. text
+        text = LOC "$$$/Piwigo/PiwigoAPI/HttpError=HTTP error" .. " " .. tostring(status) .. " - " .. text
     end
     return text
 end
@@ -202,17 +202,17 @@ function PiwigoAPI.notifyServerNoise(host, noiseText)
     prefs.serverNoiseShown = updated -- marked before the dialog: whatever happens next, no second notice
     log:warn("PiwigoAPI.notifyServerNoise - " .. key .. " prints PHP output into its replies, user notified")
 
-    local info = "Server: " .. tostring(host) .. "\n\n" ..
-        "Connecting and publishing still work: the plugin ignores this extra text.\n\n" ..
-        "The problem is on the server side (a Piwigo plugin, a theme, or the PHP version in use) and is " ..
-        "worth fixing there, for instance by updating the faulty extension or by turning off the display " ..
-        "of PHP errors.\n\n" ..
-        "Beginning of the text received:\n" .. excerpt(utils.redactString(text), NOISE_NOTICE_MAX) .. "\n\n" ..
-        "This notice will not be shown again for this server, unless the warnings stop and come back."
+    local info = LOC "$$$/Piwigo/PiwigoAPI/ServerColon=Server:" .. " " .. tostring(host) .. "\n\n" ..
+        LOC "$$$/Piwigo/PiwigoAPI/ConnectingPublishingStillWork=Connecting and publishing still work: the plugin ignores this extra text.\n\n" ..
+        LOC "$$$/Piwigo/PiwigoAPI/ProblemServer=The problem is on the server side (a Piwigo plugin, a theme, or the PHP version in use) and is" .. " " ..
+        LOC "$$$/Piwigo/PiwigoAPI/WorthFixingThereInstance=worth fixing there, for instance by updating the faulty extension or by turning off the display" .. " " ..
+        LOC "$$$/Piwigo/PiwigoAPI/PhpErrors=of PHP errors.\n\n" ..
+        LOC "$$$/Piwigo/PiwigoAPI/BeginningTextReceivedColon=Beginning of the text received:\n" .. excerpt(utils.redactString(text), NOISE_NOTICE_MAX) .. "\n\n" ..
+        LOC "$$$/Piwigo/PiwigoAPI/NoticeShown=This notice will not be shown again for this server, unless the warnings stop and come back."
     -- in its own task: the connection being checked (and the login lock held meanwhile, #16) must
     -- not wait for the user to close the dialog
     LrTasks.startAsyncTask(function()
-        LrDialogs.message("The Piwigo server prints warnings into its API replies", info, "info")
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoServerPrintsWarnings=The Piwigo server prints warnings into its API replies", info, "info")
     end)
     return true
 end
@@ -876,7 +876,7 @@ local function vps_confirmPlan(catalog, plan)
             table.insert(lines, "  " .. describe(items[i]))
         end
         if #items > MAX_LISTED then
-            table.insert(lines, string.format("  ... and %d more (see the log file)", #items - MAX_LISTED))
+            table.insert(lines, string.format("  " .. LOC "$$$/Piwigo/PiwigoAPI/DMoreSeeLog=... and %d more (see the log file)", #items - MAX_LISTED))
         end
     end
     local function path(item)
@@ -885,32 +885,32 @@ local function vps_confirmPlan(catalog, plan)
 
     local nothingToDo = #plan.create + #plan.link + numSpecial == 0
     if nothingToDo then
-        table.insert(lines, "Nothing to create or link.")
+        table.insert(lines, LOC "$$$/Piwigo/PiwigoAPI/NothingCreateLink=Nothing to create or link.")
     else
-        addList("Albums to create on Piwigo", plan.create, path)
-        addList("Collections to link to the Piwigo album of the same name", plan.link, path)
+        addList(LOC "$$$/Piwigo/PiwigoAPI/AlbumsCreatePiwigo=Albums to create on Piwigo", plan.create, path)
+        addList(LOC "$$$/Piwigo/PiwigoAPI/CollectionsLinkPiwigo=Collections to link to the Piwigo album of the same name", plan.link, path)
         if numSpecial > 0 then
             table.insert(lines, "")
-            table.insert(lines, "Special collections to update to match their set: " .. numSpecial)
+            table.insert(lines, LOC "$$$/Piwigo/PiwigoAPI/SpecialCollectionsUpdateMatchColon=Special collections to update to match their set:" .. " " .. numSpecial)
         end
         if numDead > 0 then
             table.insert(lines, "")
-            table.insert(lines, "Of these, collections whose Piwigo album no longer exists: " .. numDead)
+            table.insert(lines, LOC "$$$/Piwigo/PiwigoAPI/TheseCollectionsWhosePiwigoColon=Of these, collections whose Piwigo album no longer exists:" .. " " .. numDead)
         end
         table.remove(lines, 1)
     end
-    addList("Left unchanged, album elsewhere or named differently on Piwigo", plan.differs, function(item)
-        return item.entry.path .. "  (Piwigo: " .. item.album.path .. ")"
+    addList(LOC "$$$/Piwigo/PiwigoAPI/LeftUnchangedAlbumElsewhere=Left unchanged, album elsewhere or named differently on Piwigo", plan.differs, function(item)
+        return item.entry.path .. "  " .. LOC "$$$/Piwigo/PiwigoAPI/PiwigoColon=(Piwigo:" .. " " .. item.album.path .. ")"
     end)
-    addList("Not linked, album of the same name used by another collection", plan.inUse, path)
-    addList("Not created, the collection set has no Piwigo album", plan.noParent, path)
+    addList(LOC "$$$/Piwigo/PiwigoAPI/LinkedAlbumSame=Not linked, album of the same name used by another collection", plan.inUse, path)
+    addList(LOC "$$$/Piwigo/PiwigoAPI/CreatedCollectionSet=Not created, the collection set has no Piwigo album", plan.noParent, path)
 
     local text = table.concat(lines, "\n")
     if nothingToDo then
-        LrDialogs.message("Check and Link Piwigo Structure", text, "info")
+        LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/CheckLinkPiwigoStructure2=Check and Link Piwigo Structure", text, "info")
         return false
     end
-    return LrDialogs.confirm("Check and Link Piwigo Structure: apply these changes?", text, "Apply", "Cancel") == "ok"
+    return LrDialogs.confirm(LOC "$$$/Piwigo/PiwigoAPI/CheckLinkPiwigoStructureQuestion=Check and Link Piwigo Structure: apply these changes?", text, LOC "$$$/Piwigo/PiwigoAPI/Apply=Apply", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel") == "ok"
 end
 
 -- *************************************************
@@ -2199,7 +2199,7 @@ function PiwigoAPI.pwCategoriesAdd(propertyTable, info, metaData, callStatus)
     -- check role is admin level
     if propertyTable.userStatus ~= "webmaster" then
         callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesaddUserNeeds=PiwigoAPI:pwCategoriesAdd - User needs webmaster role on piwigo gallery at" .. " " ..
-            propertyTable.host .. " to create albums"
+            propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CreateAlbums=to create albums"
         return callStatus
     end
 
@@ -2281,7 +2281,7 @@ function PiwigoAPI.pwCategoriesDelete(propertyTable, info, metaData, callStatus)
     -- check role is admin level
     if propertyTable.userStatus ~= "webmaster" then
         callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesdeleteUserNeeds=PiwigoAPI:pwCategoriesDelete - User needs webmaster role on piwigo gallery at" .. " " ..
-            propertyTable.host .. " to delete albums"
+            propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/DeleteAlbums=to delete albums"
         return callStatus
     end
 
@@ -2420,9 +2420,9 @@ function PiwigoAPI.pwCategoriesSetinfo(propertyTable, info, metaData)
 
     -- check role is admin level
     if propertyTable.userStatus ~= "webmaster" then
-        callStatus.statusMsg = "PiwigoAPI.pwCategoriesSetinfo - " ..
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriessetinfo=PiwigoAPI.pwCategoriesSetinfo" .. " - " ..
             LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " ..
-            propertyTable.host .. " to update albums"
+            propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/UpdateAlbums=to update albums"
         return callStatus
     end
 
@@ -2704,7 +2704,7 @@ function PiwigoAPI.syncAlbumVisibility(propertyTable, publishService, albumId, l
     local catalogBusy = false
     if #plan > 0 then
         local catalog = LrApplication.activeCatalog()
-        local writeResult = catalog:withWriteAccessDo("Update Piwigo album visibility", function()
+        local writeResult = catalog:withWriteAccessDo(LOC "$$$/Piwigo/PiwigoAPI/UpdatePiwigoAlbumVisibility=Update Piwigo album visibility", function()
             for _, change in ipairs(plan) do
                 local entry = entries[change.index]
                 entry.settings.albumPrivate = change.albumPrivate
@@ -4514,7 +4514,7 @@ function PiwigoAPI.setAlbumRankOrder(propertyTable, categoryId)
     -- Not cached: called once per published collection, and the companion may have been updated since.
     -- Returns { status, statusMsg, available }; available = false when no server plugin can do it.
     if not PiwigoAPI.login(propertyTable) then
-        return { status = false, statusMsg = "setAlbumRankOrder - cannot connect to piwigo", available = false }
+        return { status = false, statusMsg = LOC "$$$/Piwigo/PiwigoAPI/SetalbumrankorderCannotConnectPiwigo=setAlbumRankOrder - cannot connect to piwigo", available = false }
     end
 
     if companionAnnounces(propertyTable, "pwg.companion.setAlbumImageOrder") then
@@ -4526,7 +4526,7 @@ function PiwigoAPI.setAlbumRankOrder(propertyTable, categoryId)
                 { name = "pwg_token",   value = propertyTable.token },
             })
             if not postResp.status then
-                return { status = false, statusMsg = "setAlbumImageOrder - failed: " .. (postResp.statusMsg or "") }
+                return { status = false, statusMsg = LOC "$$$/Piwigo/PiwigoAPI/SetalbumimageorderFailedColon=setAlbumImageOrder - failed:" .. " " .. (postResp.statusMsg or "") }
             end
             local res = type(postResp.result) == "table" and postResp.result or {}
             log:info("PiwigoAPI.setAlbumRankOrder - album " .. tostring(categoryId) .. ": changed=" ..
@@ -4543,7 +4543,7 @@ function PiwigoAPI.setAlbumRankOrder(propertyTable, categoryId)
         return callStatus
     end
 
-    return { status = false, statusMsg = "no server plugin can set the album sort order", available = false }
+    return { status = false, statusMsg = LOC "$$$/Piwigo/PiwigoAPI/NoServerPluginSet=no server plugin can set the album sort order", available = false }
 end
 
 -- *************************************************
