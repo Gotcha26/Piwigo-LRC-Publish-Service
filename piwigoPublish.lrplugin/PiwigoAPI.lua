@@ -670,214 +670,352 @@ end
 
 -- *************************************************
 
-local function validatePublishAgainstPiwigo(lrIndexByPath, piwigoIndexByPath)
-    local issues = {
-        missingRemote = {},     -- local collection missing on Piwigo
-        remoteIdMismatch = {},  -- remoteId != Piwigo ID
-        orphanPiwigo = {},      -- Piwigo albums missing locally
-        specialCollections = {} -- Special collections
+local function readAlbumSettings(coll, isSet)
+    -- LrPublishedCollection and LrPublishedCollectionSet expose settings via
+    -- different accessors -- normalise that here.
+    if isSet then
+        return coll:getCollectionSetInfoSummary().collectionSettings or {}
+    else
+        return coll:getCollectionInfoSummary().collectionSettings or {}
+    end
+end
+
+-- *************************************************
+function PiwigoAPI.newAlbumMetaData(name, parentCat, settings)
+    -- #59: what pwCategoriesAdd needs to create the album of an existing collection or set, from its
+    -- collectionSettings. Without a status the album would be public, whatever "Album is Private" says.
+    settings = settings or {}
+    return {
+        name = name,
+        parentCat = parentCat,
+        status = settings.albumPrivate and "private" or "public",
+        description = settings.albumDescription or "",
+    }
+end
+
+-- *************************************************
+local function isSpecialCollectionKey(key)
+    -- special collections of this plugin ("[Photos in X ]") or of the Alloy Photo plugin ("※"):
+    -- they share the album of their parent set and have none of their own
+    return (string.sub(key, 1, 1) == "[" and string.sub(key, -1) == "]") or key:match("^※") ~= nil
+end
+
+-- *************************************************
+function PiwigoAPI.planStructureCheck(lrIndexById, pwIndexById, relinkByPath)
+    -- #57: decide what "Check and Link" has to do, without doing anything.
+    -- A collection or set linked to an album that exists on Piwigo is never relinked. The others are
+    -- matched by name, among the sub-albums of the album their parent set is really linked to: a set
+    -- moved on Piwigo keeps its content together.
+    -- relinkByPath: ignore the current links, they belong to another server (clone to another host).
+    -- Every list is sorted by path, so a set always comes before its content.
+    local plan = {
+        create = {},    -- no album: { entry, deadLink }
+        link = {},      -- to link to an existing album: { entry, albumId, deadLink }
+        differs = {},   -- linked, but elsewhere or named differently on Piwigo: { entry, album }
+        inUse = {},     -- the matching album is used by another collection: { entry }
+        noParent = {},  -- inside a set that is left without an album: { entry }
+        special = {}    -- special collections: { entry }
     }
 
-    -- 1. Check Lightroom collections against Piwigo
-    for path, lrEntry in pairs(lrIndexByPath) do
-        if lrEntry.kind == "collection" or lrEntry.kind == "set" then
-            -- check for special collections that won't / shouldn't exist on Piwigo as a separate album
+    local albumById, childAlbums = {}, {}
+    for id, album in pairs(pwIndexById) do
+        albumById[tostring(id)] = album
+        local parentKey = tostring(album.parentId or "")
+        childAlbums[parentKey] = childAlbums[parentKey] or {}
+        table.insert(childAlbums[parentKey], album)
+    end
+    for _, albums in pairs(childAlbums) do
+        table.sort(albums, function(a, b) return a.id < b.id end)
+    end
 
-            if (string.sub(lrEntry.key, 1, 1) == "[" and string.sub(lrEntry.key, -1) == "]") or
-                (lrEntry.key:match("^※")) then
-                -- special collection from pwigo published or piwigo export plugins
-                -- check remote id is that of parent piwgo album
-                table.insert(issues.specialCollections, {
-                    key = lrEntry.key,
-                    path = path,
-                    id = lrEntry.id
-                })
-            else
-                local piwigoEntry = piwigoIndexByPath[path]
-                if not piwigoEntry then
-                    table.insert(issues.missingRemote, {
-                        path = path,
-                        kind = lrEntry.kind,
-                        id = lrEntry.id
-                    })
-                else
-                    -- compare remoteId
-                    local remoteId = lrEntry.remoteId
-                    local piwigoId = piwigoEntry.id
-                    if tostring(remoteId) ~= tostring(piwigoId) then
-                        table.insert(issues.remoteIdMismatch, {
-                            path = path,
-                            kind = lrEntry.kind,
-                            localId = lrEntry.id,
-                            remoteId = remoteId,
-                            piwigoId = piwigoId
-                        })
+    local entries = {}
+    for _, entry in pairs(lrIndexById) do
+        entries[#entries + 1] = entry
+    end
+    table.sort(entries, function(a, b)
+        if a.path ~= b.path then
+            return a.path < b.path
+        end
+        return a.id < b.id
+    end)
+
+    local function liveAlbum(entry)
+        if relinkByPath or utils.nilOrEmpty(entry.remoteId) then
+            return nil
+        end
+        return albumById[tostring(entry.remoteId)]
+    end
+
+    local used = {}
+    for _, entry in ipairs(entries) do
+        local album = not isSpecialCollectionKey(entry.key) and liveAlbum(entry)
+        if album then
+            used[tostring(album.id)] = true
+        end
+    end
+
+    -- where each entry ends up: { album = ... }, { willCreate = true } or { none = true }
+    local outcome = {}
+    for _, entry in ipairs(entries) do
+        local parent = entry.parentId and outcome[entry.parentId] or nil
+        if isSpecialCollectionKey(entry.key) then
+            table.insert(plan.special, { entry = entry })
+            outcome[entry.id] = parent -- it has its parent's album: so does whatever it holds
+        elseif liveAlbum(entry) then
+            local album = liveAlbum(entry)
+            outcome[entry.id] = { album = album }
+            local expectedParent = parent and parent.album and parent.album.id or nil
+            if album.key ~= entry.key or tostring(album.parentId) ~= tostring(expectedParent) then
+                table.insert(plan.differs, { entry = entry, album = album })
+            end
+        elseif parent and parent.none then
+            outcome[entry.id] = { none = true }
+            table.insert(plan.noParent, { entry = entry })
+        else
+            local candidates = {}
+            if not parent then
+                candidates = childAlbums[""] or {}
+            elseif parent.album then
+                candidates = childAlbums[tostring(parent.album.id)] or {}
+            end
+            local match, matchInUse
+            for _, album in ipairs(candidates) do
+                if album.key == entry.key then
+                    if used[tostring(album.id)] then
+                        matchInUse = true
+                    elseif not match then
+                        match = album
                     end
                 end
             end
-        end
-    end
-
-    -- 2. Optional: detect Piwigo albums missing locally
-    for path, piwigoEntry in pairs(piwigoIndexByPath) do
-        local lrEntry = lrIndexByPath[path]
-        if (piwigoEntry.kind == nil or piwigoEntry.kind == "collection" or piwigoEntry.kind == "set") and not lrEntry then
-            table.insert(issues.orphanPiwigo, {
-                path = path,
-                kind = "collection",
-                piwigoId = piwigoEntry.id
-            })
-        end
-    end
-
-    return issues
-end
--- *************************************************
-local function vps_fixRemoteIdMismatchesAndUpdateDets(catalog, propertyTable, publishService, lrIndexByPath,
-                                                      lrIndexById, pwIndexByPath, issues)
-    -- fix mismtach between collection/set remote id and Piwigo album id  identified in issues.remoteIdMismatch
-    local fixRemote = 0
-    for _, mismatch in ipairs(issues.remoteIdMismatch) do
-        local lrEntry = lrIndexById[mismatch.localId]
-        if lrEntry then
-            local oldId = lrEntry.remoteId
-            lrEntry.remoteId = mismatch.piwigoId
-            local colOrSet = catalog:getPublishedCollectionByLocalIdentifier(mismatch.localId)
-            -- Determine parent set for setCollectionDets
-            local parentSet = nil
-
-            if lrEntry.parentId then
-                parentSet = catalog:getPublishedCollectionByLocalIdentifier(lrEntry.parentId)
-            end
-
-            -- Call PiwigoAPI to update collection details in the catalog
-            PiwigoAPI.setCollectionDets(colOrSet, catalog, propertyTable, lrEntry.name, lrEntry.remoteId, parentSet)
-
-            -- Logging
-            if not oldId or oldId == "" then
-                log:info(string.format("Set missing remoteId and updated collection details for %s: %s -> %s",
-                    lrEntry.path, lrEntry.kind, tostring(lrEntry.remoteId)))
+            local deadLink = not relinkByPath and not utils.nilOrEmpty(entry.remoteId)
+            if match then
+                used[tostring(match.id)] = true
+                outcome[entry.id] = { album = match }
+                if tostring(entry.remoteId) ~= tostring(match.id) then
+                    table.insert(plan.link, { entry = entry, albumId = match.id, deadLink = deadLink })
+                end
+            elseif matchInUse then
+                outcome[entry.id] = { none = true }
+                table.insert(plan.inUse, { entry = entry })
             else
-                log:info(string.format("Updated remoteId and collection details for %s: %s (old: %s, new: %s)",
-                    lrEntry.path, lrEntry.kind, tostring(oldId), tostring(lrEntry.remoteId)))
+                outcome[entry.id] = { willCreate = true }
+                table.insert(plan.create, { entry = entry, deadLink = deadLink })
             end
-            fixRemote = fixRemote + 1
-        else
-            log:warn(string.format("Cannot find Lightroom entry for localId %s (path: %s)", tostring(mismatch.localId),
-                mismatch.path))
         end
     end
-    return fixRemote
+
+    return plan
 end
 
 -- *************************************************
-local function vps_createMissingPiwigoAlbumsFromIssues(context, catalog, propertyTable, publishService, lrIndexByPath,
-                                                       lrIndexById, pwIndexByPath, issues)
-    -- create Piwigo albums identified in issues.missingRemote
-    -- context: the caller's LrFunctionContext, which owns the progress scope (removed if an error is raised)
+local function vps_logUnchanged(plan)
+    -- the dialog only lists the first entries: the log has them all
+    for _, d in ipairs(plan.differs) do
+        log:info(string.format("validatePiwigoStructure - %s %s is linked to Piwigo album %s (%s): left unchanged",
+            d.entry.kind, d.entry.path, tostring(d.album.id), d.album.path))
+    end
+    for _, d in ipairs(plan.inUse) do
+        log:info(string.format("validatePiwigoStructure - %s %s not linked: its album is used by another collection",
+            d.entry.kind, d.entry.path))
+    end
+    for _, d in ipairs(plan.noParent) do
+        log:info(string.format("validatePiwigoStructure - %s %s not created: its set has no Piwigo album",
+            d.entry.kind, d.entry.path))
+    end
+end
 
-    local missing = issues.missingRemote
-    -- Sort paths top-down so parents are created before children
-    table.sort(missing, function(a, b)
-        return #a.path < #b.path
+-- *************************************************
+local function vps_countSpecialToFix(catalog, plan)
+    -- how many special collections vps_fixSpecialCollections will change: those out of step with
+    -- their set, and those whose set is about to get another album
+    local changing = {}
+    for _, list in ipairs({ plan.create, plan.link }) do
+        for _, item in ipairs(list) do
+            changing[item.entry.id] = true
+        end
+    end
+    local count = 0
+    for _, item in ipairs(plan.special) do
+        local special = catalog:getPublishedCollectionByLocalIdentifier(item.entry.id)
+        local parentSet = special and special:getParent()
+        if parentSet then
+            local parentRemoteId = parentSet:getRemoteId()
+            if changing[parentSet.localIdentifier] or (not utils.nilOrEmpty(parentRemoteId) and
+                    (PiwigoAPI.buildSpecialCollectionName(parentSet:getName()) ~= special:getName() or
+                        special:getRemoteId() ~= parentRemoteId)) then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
+-- *************************************************
+local function vps_confirmPlan(catalog, plan)
+    -- show what will change, and ask. Returns true when there is something to do and the user agrees
+    local MAX_LISTED = 10
+    local numSpecial = vps_countSpecialToFix(catalog, plan)
+    local numDead = 0
+    for _, list in ipairs({ plan.create, plan.link }) do
+        for _, item in ipairs(list) do
+            if item.deadLink then
+                numDead = numDead + 1
+            end
+        end
+    end
+
+    local lines = {}
+    local function addList(title, items, describe)
+        if #items == 0 then
+            return
+        end
+        table.insert(lines, "")
+        table.insert(lines, title .. ": " .. #items)
+        for i = 1, math.min(#items, MAX_LISTED) do
+            table.insert(lines, "  " .. describe(items[i]))
+        end
+        if #items > MAX_LISTED then
+            table.insert(lines, string.format("  ... and %d more (see the log file)", #items - MAX_LISTED))
+        end
+    end
+    local function path(item)
+        return item.entry.path
+    end
+
+    local nothingToDo = #plan.create + #plan.link + numSpecial == 0
+    if nothingToDo then
+        table.insert(lines, "Nothing to create or link.")
+    else
+        addList("Albums to create on Piwigo", plan.create, path)
+        addList("Collections to link to the Piwigo album of the same name", plan.link, path)
+        if numSpecial > 0 then
+            table.insert(lines, "")
+            table.insert(lines, "Special collections to update to match their set: " .. numSpecial)
+        end
+        if numDead > 0 then
+            table.insert(lines, "")
+            table.insert(lines, "Of these, collections whose Piwigo album no longer exists: " .. numDead)
+        end
+        table.remove(lines, 1)
+    end
+    addList("Left unchanged, album elsewhere or named differently on Piwigo", plan.differs, function(item)
+        return item.entry.path .. "  (Piwigo: " .. item.album.path .. ")"
     end)
-    -- log:info("createMissingPiwigoAlbumsFromIssues - missing\n",utils.serialiseForLog(missing))
-    -- log:info("createMissingPiwigoAlbumsFromIssues - lrIndexByPath\n",utils.serialiseForLog(lrIndexByPath))
-    -- log:info("createMissingPiwigoAlbumsFromIssues - lrIndexById\n",utils.serialiseForLog(lrIndexById))
+    addList("Not linked, album of the same name used by another collection", plan.inUse, path)
+    addList("Not created, the collection set has no Piwigo album", plan.noParent, path)
 
-    -- add progressScope
+    local text = table.concat(lines, "\n")
+    if nothingToDo then
+        LrDialogs.message("Check and Link Piwigo Structure", text, "info")
+        return false
+    end
+    return LrDialogs.confirm("Check and Link Piwigo Structure: apply these changes?", text, "Apply", "Cancel") == "ok"
+end
+
+-- *************************************************
+local function vps_parentSet(catalog, entry)
+    -- published collection set holding this entry, nil at the top level
+    return entry.parentId and catalog:getPublishedCollectionByLocalIdentifier(entry.parentId) or nil
+end
+
+-- *************************************************
+local function vps_linkAlbums(catalog, propertyTable, plan)
+    -- link the collections and sets of plan.link to their album
+    local numLinked = 0
+    for _, item in ipairs(plan.link) do
+        local entry = item.entry
+        local colOrSet = catalog:getPublishedCollectionByLocalIdentifier(entry.id)
+        if colOrSet then
+            PiwigoAPI.setCollectionDets(colOrSet, catalog, propertyTable, entry.name, item.albumId,
+                vps_parentSet(catalog, entry))
+            log:info(string.format("validatePiwigoStructure - linked %s %s: %s (was %s)", entry.kind, entry.path,
+                tostring(item.albumId), tostring(entry.remoteId)))
+            entry.remoteId = item.albumId
+            numLinked = numLinked + 1
+        else
+            log:warn("validatePiwigoStructure - cannot find " .. entry.path .. " in the catalog")
+        end
+    end
+    return numLinked
+end
+
+-- *************************************************
+local function vps_createMissingAlbums(context, catalog, propertyTable, publishService, lrIndexById, plan)
+    -- create the albums of plan.create. To be called after vps_linkAlbums: a new album goes under the
+    -- album its set is linked to by then
+    -- context: the caller's LrFunctionContext, which owns the progress scope (removed if an error is raised)
     local progressScope = LrProgressScope {
         title = "Creating missing Piwigo albums",
         caption = "Processing...",
         functionContext = context
     }
-    if not progressScope then
-        log:warn("Failed to create progress scope")
-    end
-    local numMissing = #missing
-    local numCreated = 0
-    local numFailed = 0
-    for i, miss in ipairs(missing) do
-        progressScope:setPortionComplete(i, numMissing)
-        local lrEntry = lrIndexByPath[miss.path]
-        local colLocalIdentifier = miss.id
-        -- Determine parent remote ID
-        local parentRemoteId = nil
-        local parentSet = nil
-        local parentLocalIdentifier = nil
-        if lrEntry.parentId then
-            local parentEntry = lrIndexById[lrEntry.parentId]
-            if parentEntry then
-                parentRemoteId = parentEntry.remoteId
-                parentLocalIdentifier = parentEntry.id
-                parentSet = catalog:getPublishedCollectionByLocalIdentifier(parentLocalIdentifier)
-            end
+    local function albumHolder(entry)
+        -- the set whose album is the parent of this entry's album (special sets have none of their own)
+        local holder = entry.parentId and lrIndexById[entry.parentId] or nil
+        while holder and isSpecialCollectionKey(holder.key) do
+            holder = holder.parentId and lrIndexById[holder.parentId] or nil
         end
-
-        -- get publishedCollection
-
-        local ColOrSet = catalog:getPublishedCollectionByLocalIdentifier(colLocalIdentifier)
-
-        -- log:info("createMissingPiwigoAlbumsFromIssues - ColOrSet is " .. ColOrSet:getName() ..", a " .. ColOrSet:type())
-        -- Create album in Piwigo
-        local metaData = {}
-        local callStatus = {}
-        local albumName = lrEntry.name
-        metaData.name = albumName
-        metaData.parentCat = parentRemoteId
-        local albumId
-        local albumUrl
-
-        -- log:info("createMissingPiwigoAlbumsFromIssues - creating pwAlbum " .. albumName .. " under " .. (parentRemoteId or ""))
-        callStatus = PiwigoAPI.pwCategoriesAdd(propertyTable, ColOrSet, metaData, callStatus)
+        return holder
+    end
+    -- #49: Piwigo makes an album created under a private one private. Each tree that got a new
+    -- sub-album is read back once: treeOf = entry id -> album whose creation is enough to find it
+    local treeOf, readBack = {}, {}
+    local numCreated, numFailed = 0, 0
+    for i, item in ipairs(plan.create) do
+        progressScope:setPortionComplete(i, #plan.create)
+        local entry = item.entry
+        local holder = albumHolder(entry)
+        local parentRemoteId = holder and holder.remoteId or nil
+        local colOrSet = catalog:getPublishedCollectionByLocalIdentifier(entry.id)
+        local callStatus = { status = false }
+        if holder and utils.nilOrEmpty(parentRemoteId) then
+            -- the album of the set could not be created: without a parent, this one would land at the root
+            log:info("validatePiwigoStructure - " .. entry.path .. " not created: its set has no Piwigo album")
+        elseif colOrSet then
+            callStatus = PiwigoAPI.pwCategoriesAdd(propertyTable, colOrSet,
+                PiwigoAPI.newAlbumMetaData(entry.name, parentRemoteId,
+                    readAlbumSettings(colOrSet, entry.kind == "set")), callStatus)
+        end
 
         if callStatus.status then
-            -- reset album id to newly created one
-            albumId = callStatus.newCatId
-            albumUrl = callStatus.albumURL
-            PiwigoAPI.setCollectionDets(ColOrSet, catalog, propertyTable, albumName, albumId, parentSet)
+            entry.remoteId = callStatus.newCatId
+            PiwigoAPI.setCollectionDets(colOrSet, catalog, propertyTable, entry.name, entry.remoteId,
+                vps_parentSet(catalog, entry))
             numCreated = numCreated + 1
+            if holder then
+                treeOf[entry.id] = treeOf[holder.id] or parentRemoteId
+                readBack[tostring(treeOf[entry.id])] = treeOf[entry.id]
+            else
+                treeOf[entry.id] = entry.remoteId
+            end
+            log:info(string.format("validatePiwigoStructure - created album %s for %s %s", tostring(entry.remoteId),
+                entry.kind, entry.path))
         else
-            log:info("createMissingPiwigoAlbumsFromIssues - unable to create pwAlbum " .. albumName .. " under " ..
-                (parentRemoteId or ""))
+            -- a dead link must not be used as the parent of the albums below
+            entry.remoteId = nil
             numFailed = numFailed + 1
+            log:warn("validatePiwigoStructure - unable to create the album of " .. entry.path)
         end
-
-        -- Update Lightroom entry
-        lrEntry.remoteId = albumId
-
-        -- Update Piwigo index
-        pwIndexByPath[miss.path] = {
-            id = albumId,
-            name = lrEntry.name,
-            key = lrEntry.key,
-            path = miss.path,
-            parentId = lrEntry.parentId,
-            kind = lrEntry.kind,
-            children = {}
-        }
-        -- Attach to parent in Piwigo index
-        if parentRemoteId and lrEntry.parentId then
-            local lrIndexByIdEntry = lrIndexById[lrEntry.parentId]
-            local parentPath = lrIndexByIdEntry.path
-            table.insert(pwIndexByPath[parentPath].children, miss.path)
+    end
+    for _, albumId in pairs(readBack) do
+        local ok, err = LrTasks.pcall(PiwigoAPI.syncAlbumVisibility, propertyTable, publishService, albumId)
+        if not ok then
+            log:warn("validatePiwigoStructure - visibility of album " .. tostring(albumId) .. " not read back: " ..
+                tostring(err))
         end
-        log:info(string.format("Created missing Piwigo %s: %s (ID %s)", lrEntry.kind, miss.path, tostring(albumId)))
     end
     progressScope:done()
     return numCreated, numFailed
 end
 
 -- *************************************************
-local function vps_fixSpecialCollections(catalog, propertyTable, publishService, lrIndexByPath, lrIndexById,
-                                         pwIndexByPath, issues)
-    -- fix mismtach between collection/set remote id and Piwigo album id  identified in issues.remoteIdMismatch
+local function vps_fixSpecialCollections(catalog, propertyTable, plan)
+    -- give each special collection the name and the album of its set
     local fixSpecial = 0
 
-    for _, specialCollection in ipairs(issues.specialCollections) do
-        local scIdentifier = specialCollection.id
-
-        local scColOrSet = catalog:getPublishedCollectionByLocalIdentifier(scIdentifier)
+    for _, item in ipairs(plan.special) do
+        local scColOrSet = catalog:getPublishedCollectionByLocalIdentifier(item.entry.id)
 
         if scColOrSet then
             -- if this is a special collection created by this plugin, check remote is correct
@@ -887,7 +1025,7 @@ local function vps_fixSpecialCollections(catalog, propertyTable, publishService,
             local scRemoteId = scColOrSet:getRemoteId()
             local parentColSet = scColOrSet:getParent()
 
-            if parentColSet then
+            if parentColSet and not utils.nilOrEmpty(parentColSet:getRemoteId()) then
                 local parentName = parentColSet:getName()
                 local parentRemoteId = parentColSet:getRemoteId()
                 local checkName = PiwigoAPI.buildSpecialCollectionName(parentName)
@@ -945,22 +1083,16 @@ local function createCollectionsFromCatHierarchy(catNode, parentNode, propertyTa
 end
 
 -- *************************************************
-local function readAlbumSettings(coll, isSet)
-    -- LrPublishedCollection and LrPublishedCollectionSet expose settings via
-    -- different accessors -- normalise that here.
-    if isSet then
-        return coll:getCollectionSetInfoSummary().collectionSettings or {}
-    else
-        return coll:getCollectionInfoSummary().collectionSettings or {}
-    end
-end
-
--- *************************************************
 local function buildAlbumSettings(existingSettings, collDescription, collStatus, propertyTable)
     -- merge the Piwigo album's description/status into a collection(-set)
     -- settings table, respecting the "sync descriptions" preference.
     local settings = existingSettings or {}
-    settings.albumDescription = propertyTable.syncAlbumDescriptions and collDescription or ""
+    -- #60: not synchronised, the description belongs to Lightroom: keep it
+    if propertyTable.syncAlbumDescriptions then
+        settings.albumDescription = collDescription
+    else
+        settings.albumDescription = settings.albumDescription or ""
+    end
     settings.albumPrivate = (collStatus == "private")
     return settings
 end
@@ -1072,6 +1204,8 @@ function PiwigoAPI.createCollection(propertyTable, node, parentNode, isLeafNode,
         -- Node already published. May need upgrading Collection -> CollectionSet
         -- if it has gained child albums since it was last created.
         local isSet = existingColl:type() == "LrPublishedCollectionSet"
+        -- read before a conversion: the new set starts without settings
+        local ownDescription = readAlbumSettings(existingColl, isSet).albumDescription
         if existingColl:type() == "LrPublishedCollection" and not isLeafNode then
             log:info("createCollection - converting existing PublishedCollection " ..
                 existingColl:getName() .. " to PublishedCollectionSet")
@@ -1084,6 +1218,9 @@ function PiwigoAPI.createCollection(propertyTable, node, parentNode, isLeafNode,
             isSet = true
         end
         local albumSettings = readAlbumSettings(existingColl, isSet)
+        if utils.nilOrEmpty(albumSettings.albumDescription) then
+            albumSettings.albumDescription = ownDescription
+        end
         local newsettings = buildAlbumSettings(albumSettings, collDescription, collStatus, propertyTable)
         applyAlbumSettings(catalog, existingColl, isSet, newsettings, nil, nil, nil)
 
@@ -1209,7 +1346,7 @@ function PiwigoAPI.createPublishCollection(catalog, publishService, propertyTabl
 end
 
 -- *************************************************
-function PiwigoAPI.validatePiwigoStructure(propertyTable)
+function PiwigoAPI.validatePiwigoStructure(propertyTable, options)
     -- function to check remote Piwigo structure is consistent with local collection / set structure
     -- does each collection / set have a corresponding Piwigo album
     -- are collection / set remooteIds correct
@@ -1217,6 +1354,12 @@ function PiwigoAPI.validatePiwigoStructure(propertyTable)
     -- will create Piwigo albums if missing
     -- will add remoteIds to local collection / sets if missing
     -- will not create any new collection / sets
+
+    -- #57: a collection / set linked to an album that exists on Piwigo is left alone, and the changes
+    -- are shown for confirmation before anything is done.
+    -- options.relinkByPath: match by name only, without asking. For a service just cloned to another
+    -- host, whose remote ids belong to the other server.
+    local relinkByPath = (options and options.relinkByPath) or false
 
     local allCats
     local catalog = LrApplication.activeCatalog()
@@ -1248,27 +1391,28 @@ function PiwigoAPI.validatePiwigoStructure(propertyTable)
     end
 
     -- build normalised views of Piwigo Albums and local collection / sets
-    local pwIndexByPath, pwIndexById = normalisePiwigoAlbums(catHierarchy)
-
-
-    local lrIndexByPath, lrIndexById
+    local _, pwIndexById = normalisePiwigoAlbums(catHierarchy)
+    local lrIndexById
     catalog:withReadAccessDo(function()
-        lrIndexByPath, lrIndexById = normalisePublishService(publishService)
+        _, lrIndexById = normalisePublishService(publishService)
     end)
 
-    -- compare tables of album paths and ceate table of issues e.g.
-    local issues = validatePublishAgainstPiwigo(lrIndexByPath, pwIndexByPath)
+    local plan = PiwigoAPI.planStructureCheck(lrIndexById, pwIndexById, relinkByPath)
+    vps_logUnchanged(plan)
+    if not relinkByPath and not vps_confirmPlan(catalog, plan) then
+        return
+    end
 
-    -- now process any issues
-    local numCreated, numFailed
-    LrFunctionContext.callWithContext("createMissingPiwigoAlbums", function(context)
-        numCreated, numFailed = vps_createMissingPiwigoAlbumsFromIssues(context, catalog, propertyTable,
-            publishService, lrIndexByPath, lrIndexById, pwIndexByPath, issues)
-    end)
-    local numFixed = vps_fixRemoteIdMismatchesAndUpdateDets(catalog, propertyTable, publishService, lrIndexByPath,
-        lrIndexById, pwIndexByPath, issues)
-    local numSpecial = vps_fixSpecialCollections(catalog, propertyTable, publishService, lrIndexByPath, lrIndexById,
-        pwIndexByPath, issues)
+    -- links first: new albums are created under the album their set is linked to
+    local numFixed = vps_linkAlbums(catalog, propertyTable, plan)
+    local numCreated, numFailed = 0, 0
+    if #plan.create > 0 then
+        LrFunctionContext.callWithContext("createMissingPiwigoAlbums", function(context)
+            numCreated, numFailed = vps_createMissingAlbums(context, catalog, propertyTable, publishService,
+                lrIndexById, plan)
+        end)
+    end
+    vps_fixSpecialCollections(catalog, propertyTable, plan)
     LrDialogs.message("Check Piwigo Structure", string.format(
         "Albums created on Piwigo: %s, Piwigo links updated: %s, Albums unable to create: %s (check log file for details)",
         numCreated, numFixed, numFailed))

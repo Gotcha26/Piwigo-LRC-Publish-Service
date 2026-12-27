@@ -121,7 +121,9 @@ local function sourceCollection(id, name, isSmart, isEmpty)
         getRemoteUrl = function() return HOST .. "/index.php?/category/12" end,
         type = function() return "LrPublishedCollection" end,
         getParent = function() return nil end,
-        getCollectionInfoSummary = function() return { collectionSettings = {}, publishSettings = {} } end,
+        getCollectionInfoSummary = function()
+            return { collectionSettings = world.sourceSettings or {}, publishSettings = {} }
+        end,
         getPublishedPhotos = function() return isEmpty and {} or { pubPhoto } end,
         getPhotos = function() return isEmpty and {} or { lrPhoto } end,
         isSmartCollection = function() return isSmart end,
@@ -135,9 +137,9 @@ local function targetCollection(name)
     coll.getName = function() return name end
     coll.getRemoteUrl = function() return HOST .. "/index.php?/category/12" end
     coll.getCollectionInfoSummary = function() return { collectionSettings = {}, publishSettings = {} } end
-    coll.setRemoteId = function() end
+    coll.setRemoteId = function(_, id) coll.remoteId = id end
     coll.setRemoteUrl = function() end
-    coll.setCollectionSettings = function() end
+    coll.setCollectionSettings = function(_, settings) coll.settings = settings end
     coll.addPhotoByRemoteId = function()
         if world.addPhotoError then
             error(world.addPhotoError, 0)
@@ -166,7 +168,7 @@ local function newWorld(sourceColls, options)
         getName = function() return "Old Piwigo" end,
         getPluginId = function() return "fiona.boston.PwigoPublish" end,
         getPublishSettings = function()
-            return { LR_exportServiceProviderTitle = "Piwigo Publisher", host = HOST, userName = "lr" }
+            return { LR_exportServiceProviderTitle = "Piwigo Publisher", host = world.sourceHost or HOST, userName = "lr" }
         end,
         getChildCollectionSets = function() return {} end,
         getChildCollections = function() return sourceColls end,
@@ -206,16 +208,22 @@ LrApplication = { activeCatalog = function()
 end }
 -- what the clone asks Piwigo or writes to the photos is not the subject here
 PiwigoAPI.getPublishService = function() return true, world.target end
-PiwigoAPI.pwCategoriesGetThis = function() return { id = 12, status = "public" } end
+PiwigoAPI.pwCategoriesGetThis = function()
+    world.albumReads = (world.albumReads or 0) + 1
+    return { id = 12, status = "public", comment = "From Piwigo" }
+end
+PiwigoAPI.validatePiwigoStructure = function(_, options) world.checkOptions = options or {} end
 PiwigoAPI.checkPhoto = function() return { status = true, imageDets = { page_url = HOST .. "/picture.php?/900" } } end
 PiwigoAPI.storeMetaData = function() end
 
 -- runs the clone; returns "none" or the error text, and whether an undefined global `context` was read
+local syncDescriptions = false
 local function clone()
     dialogs, scopes, sleeps = {}, {}, 0
     local undefinedReads = {}
     setmetatable(_G, { __index = function(_, k) undefinedReads[k] = true end })
-    local ok, err = pcall(PWImportService.selectService, { host = HOST, userName = "lr" })
+    local ok, err = pcall(PWImportService.selectService, { host = HOST, userName = "lr",
+        syncAlbumDescriptions = syncDescriptions })
     setmetatable(_G, nil)
     return ok and "none" or tostring(err), undefinedReads.context == true
 end
@@ -323,6 +331,36 @@ for _, ids in ipairs({ { empty = 3003, full = 3002 }, { empty = 3002, full = 300
 end
 check("mixed smart: met with the empty collection first", firstInQueue["Empty"], true)
 check("mixed smart: met with the empty collection last", firstInQueue["Best of"], true)
+
+-- *************************************************
+-- #59 / #60: visibility and description of the cloned collections
+-- *************************************************
+local PRIVATE = { albumPrivate = true, albumDescription = "Family" }
+-- another host: the ids belong to the other server, only the settings are taken
+newWorld({ sourceCollection(3001, "Holidays", false) }, { sourceHost = "https://other.example", sourceSettings = PRIVATE })
+raised = clone()
+check("other host: no error raised", raised, "none")
+check("other host: still private", world.created.settings and world.created.settings.albumPrivate, true)
+check("other host: description kept", world.created.settings and world.created.settings.albumDescription, "Family")
+check("other host: foreign id not used", world.created.remoteId, nil)
+check("other host: foreign album not read", world.albumReads, nil)
+check("other host: structure check matches by name", world.checkOptions and world.checkOptions.relinkByPath, true)
+-- legacy Piwigo plugin: its own setting names
+newWorld({ sourceCollection(3001, "Holidays", false) },
+    { sourceHost = "https://other.example", sourceSettings = { status = "private", comment = "Old" } })
+clone()
+check("legacy: private", world.created.settings and world.created.settings.albumPrivate, true)
+check("legacy: description", world.created.settings and world.created.settings.albumDescription, "Old")
+-- same host: Piwigo gives the visibility, and the description when it is synchronised
+newWorld({ sourceCollection(3001, "Holidays", false) }, { sourceSettings = PRIVATE })
+clone()
+check("same host: linked", world.created.remoteId, 12)
+check("same host: visibility from Piwigo", world.created.settings.albumPrivate, false)
+check("same host, no sync: description kept", world.created.settings.albumDescription, "Family")
+syncDescriptions = true
+newWorld({ sourceCollection(3001, "Holidays", false) }, { sourceSettings = PRIVATE })
+clone()
+check("same host, sync: description from Piwigo", world.created.settings.albumDescription, "From Piwigo")
 
 print(string.format("%d checks, %d failure(s)", total, failures))
 os.exit(failures == 0 and 0 or 1)

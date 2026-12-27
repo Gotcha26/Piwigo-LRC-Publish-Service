@@ -22,7 +22,7 @@ utils = dofile("piwigoPublish.lrplugin/utils.lua")
 local dialogs = {}
 LrDialogs = { message = function(msg, info, style)
     dialogs[#dialogs + 1] = tostring(msg) .. " | " .. tostring(info or "")
-end }
+end, confirm = function() return "ok" end }
 LrTasks = { startAsyncTask = function(f) f() end, sleep = function() end, pcall = pcall }
 -- HTTP layer: each test sets the reply it wants; every call is counted
 local httpReply, httpCalls = {}, 0
@@ -221,6 +221,7 @@ local function fakeNode(id, name, sets, collections)
         getRemoteId = function() return nil end,
         getChildCollectionSets = function() return sets or {} end,
         getChildCollections = function() return collections or {} end,
+        getCollectionInfoSummary = function() return { collectionSettings = {} } end,
     }
 end
 local album = fakeNode(101, "Holidays")

@@ -336,12 +336,47 @@ local function populateCollections(stdColls, smartColls, publishService, propert
             LrDialogs.message("Clone completed",
                 "Clone Complete. Check and Link Piwigo Structure will now be run", "info")
             --LrTasks.startAsyncTask(function()
-                PiwigoAPI.validatePiwigoStructure(propertyTable)
+                -- the cloned remote ids belong to the other server: match by name only (#57)
+                PiwigoAPI.validatePiwigoStructure(propertyTable, { relinkByPath = true })
             --end)
         end
     end
 end
 
+
+-- *************************************************
+local function applyClonedSettings(catalog, propertyTable, pwDetails, newCollorSet, isSet, remoteAlbumId, comment, status)
+    -- visibility and description of a cloned collection or set, and its album when the service cloned
+    -- from is on the same Piwigo. On another host the remote id belongs to the other server: it is not
+    -- used, but the settings are kept, or private albums would be created public there (#59)
+    local info = isSet and newCollorSet:getCollectionSetInfoSummary() or newCollorSet:getCollectionInfoSummary()
+    local collectionSettings = info.collectionSettings or {}
+    collectionSettings.albumDescription = comment
+    collectionSettings.albumPrivate = (status == "private")
+
+    local thisCat
+    if pwDetails.isSameHost and not utils.nilOrEmpty(remoteAlbumId) then
+        thisCat = PiwigoAPI.pwCategoriesGetThis(propertyTable, remoteAlbumId)
+    end
+    if thisCat then
+        -- use settings directly from Piwigo, overriding local settings
+        if propertyTable.syncAlbumDescriptions then
+            collectionSettings.albumDescription = thisCat.comment or ""
+        end
+        collectionSettings.albumPrivate = (thisCat.status ~= "public")
+    end
+    catalog:withWriteAccessDo("Add Piwigo details to collections", function()
+        if thisCat then
+            newCollorSet:setRemoteId(remoteAlbumId)
+            newCollorSet:setRemoteUrl(propertyTable.host .. "/index.php?/category/" .. remoteAlbumId)
+        end
+        if isSet then
+            newCollorSet:setCollectionSetSettings(collectionSettings)
+        else
+            newCollorSet:setCollectionSettings(collectionSettings)
+        end
+    end, { timeout = 120 })
+end
 
 -- *************************************************
 local function createTree(nodes, parentSet, publishService, created, childrenIndex, statusData, propertyTable, pwDetails,
@@ -371,8 +406,9 @@ local function createTree(nodes, parentSet, publishService, created, childrenInd
         local searchDesc
         if extra then
             if extra.collSettings then
-                comment = extra.collSettings.comment or ""
-                status = extra.collSettings.status or "public"
+                -- comment / status: legacy Piwigo plugin; albumDescription / albumPrivate: this one
+                comment = extra.collSettings.comment or extra.collSettings.albumDescription or ""
+                status = extra.collSettings.status or (extra.collSettings.albumPrivate and "private") or "public"
             end
             isSmartColl = extra.isSmartColl
             searchDesc = extra.searchDesc
@@ -392,45 +428,8 @@ local function createTree(nodes, parentSet, publishService, created, childrenInd
             created[node.id] = newCollorSet
 
             -- now add remoteids and urls to collections and collection sets, and description and status
-            local albumUrl = ""
             if pwDetails.isPiwigo then
-                local collectionSettings = newCollorSet:getCollectionSetInfoSummary().collectionSettings or {}
-                -- album settings set to correspond to service being cloned
-                if propertyTable.syncAlbumDescriptions then
-                    collectionSettings.albumDescription = comment
-                else
-                    collectionSettings.albumDescription = ""
-                end
-                if status == "private" then
-                    collectionSettings.albumPrivate = true
-                else
-                    collectionSettings.albumPrivate = false
-                end
-
-                if remoteAlbumId then
-                    local thisCat = PiwigoAPI.pwCategoriesGetThis(propertyTable, remoteAlbumId)
-                    if thisCat then
-                        -- use settings directly from Piwigo, overriding local settings
-                        if propertyTable.syncAlbumDescriptions then
-                            if thisCat.description then
-                                collectionSettings.albumDescription = thisCat.description
-                            else
-                                collectionSettings.albumDescription = ""
-                            end
-                        end
-                        if thisCat.status == "public" then
-                            collectionSettings.albumPrivate = false
-                        else
-                            collectionSettings.albumPrivate = true
-                        end
-                        albumUrl = propertyTable.host .. "/index.php?/category/" .. remoteAlbumId
-                        catalog:withWriteAccessDo("Add Piwigo details to collections", function()
-                            newCollorSet:setRemoteId(remoteAlbumId)
-                            newCollorSet:setRemoteUrl(albumUrl)
-                            newCollorSet:setCollectionSetSettings(collectionSettings)
-                        end, { timeout = 120 })
-                    end
-                end
+                applyClonedSettings(catalog, propertyTable, pwDetails, newCollorSet, true, remoteAlbumId, comment, status)
             end
             stats.collectionsCloned = stats.collectionsCloned + 1
             progressScope:setPortionComplete(stats.collectionsCloned, stats.collections)
@@ -474,44 +473,8 @@ local function createTree(nodes, parentSet, publishService, created, childrenInd
             end
             created[node.id] = newCollorSet
             -- now add remoteids and urls to collections and collection sets, and description and status
-            local albumUrl = ""
-            if pwDetails.isPiwigo and pwDetails.isSameHost then
-                -- this is the same Piwigo host then we can copy remote ids etc
-                local collectionSettings = newCollorSet:getCollectionInfoSummary().collectionSettings or {}
-                if propertyTable.syncAlbumDescriptions then
-                    collectionSettings.albumDescription = comment
-                else
-                    collectionSettings.albumDescription = ""
-                end
-                if status == "private" then
-                    collectionSettings.albumPrivate = true
-                else
-                    collectionSettings.albumPrivate = false
-                end
-                if remoteAlbumId then
-                    -- check if remoote album exists and add to collection if so
-                    local thisCat = PiwigoAPI.pwCategoriesGetThis(propertyTable, remoteAlbumId)
-                    if thisCat then
-                        if propertyTable.syncAlbumDescriptions then
-                            if thisCat.description then
-                                collectionSettings.albumDescription = thisCat.description
-                            else
-                                collectionSettings.albumDescription = ""
-                            end
-                        end
-                        if thisCat.status == "public" then
-                            collectionSettings.albumPrivate = false
-                        else
-                            collectionSettings.albumPrivate = true
-                        end
-                        albumUrl = propertyTable.host .. "/index.php?/category/" .. remoteAlbumId
-                        catalog:withWriteAccessDo("Add Piwigo details to collections", function()
-                            newCollorSet:setRemoteId(remoteAlbumId)
-                            newCollorSet:setRemoteUrl(albumUrl)
-                            newCollorSet:setCollectionSettings(collectionSettings)
-                        end, { timeout = 120 })
-                    end
-                end
+            if pwDetails.isPiwigo then
+                applyClonedSettings(catalog, propertyTable, pwDetails, newCollorSet, false, remoteAlbumId, comment, status)
             end
             stats.collectionsCloned = stats.collectionsCloned + 1
             progressScope:setPortionComplete(stats.collectionsCloned, stats.collections)
