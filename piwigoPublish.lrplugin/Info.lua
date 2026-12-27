@@ -22,7 +22,7 @@
 return {
     LrSdkVersion = 14.3,
     LrSdkMinimumVersion = 6.0,
-    LrPluginName = "Piwigo Publisher",
+    LrPluginName = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
     -- typo in PwigoPublish is noted but can't be changed without forcing all services using this plugin to be re-initialised.
     LrToolkitIdentifier = "fiona.boston.PwigoPublish",
     LrMetadataProvider  = 'CustomMetadata.lua',
@@ -32,22 +32,22 @@ return {
     LrShutdownApp = "PluginShutdown.lua",
 
 	LrExportServiceProvider = {
-		title = "Piwigo Publisher",
+		title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
 		file = "PublishServiceProvider.lua",
 	},
 
 -- define custom metadata data for this plugin
     PublishSettings = {
         publishMetadata = {
-            { id = 'myCustomStatus', title = 'Status', type = 'string' },
-            { id = 'syncToken', title = 'Token', type = 'string' },
+            { id = 'myCustomStatus', title = LOC "$$$/Piwigo/Info/Status=Status", type = 'string' },
+            { id = 'syncToken', title = LOC "$$$/Piwigo/Info/Token=Token", type = 'string' },
         },
     },
     
     LrLibraryMenuItems = {
         -- Menu items for Library -> Plug In Extras -> Piwigo Publisher
         {        
-            title = "Piwigo Publisher Extra Options",
+            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo Publisher Extra Options",
             file = "PWExtraOptions.lua",
         },
         

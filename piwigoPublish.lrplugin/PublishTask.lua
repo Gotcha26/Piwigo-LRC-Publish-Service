@@ -42,7 +42,7 @@ function PublishTask.didCreateNewPublishService(publishSettings, info)
     local childCollections = publishService:getChildCollections() or {}
     for i, childColl in pairs(childCollections) do
         if childColl:getName() == "default" then
-            catalog:withWriteAccessDo("Delete default collection", function()
+            catalog:withWriteAccessDo(LOC "$$$/Piwigo/PublishTask/DeleteDefaultCollection=Delete default collection", function()
                 childColl:delete()
             end, { timeout = 120 })
         end
@@ -130,7 +130,7 @@ end
 function PublishTask.validatePublishedCollectionName(name)
     -- look for [ and ]
     if string.sub(name, 1, 1) == "[" or string.sub(name, -1) == "]" then
-        return false, "Cannot use [ ] at start and end of album name - clashes with special collections"
+        return false, LOC "$$$/Piwigo/PublishTask/CannotUseAtStart=Cannot use [ ] at start and end of album name - clashes with special collections"
     end
 
     return true
@@ -248,22 +248,24 @@ local function updateExistingAlbum(publishSettings, info, metaData, thisCat)
             { collection = info.publishedCollection, settings = collectionSettings })
     end
 
-    local nowText = collectionSettings.albumPrivate and "private" or "public"
+    -- shown in the messages below only: the status sent to Piwigo stays "private" / "public"
+    local nowText = collectionSettings.albumPrivate and LOC "$$$/Piwigo/PublishTask/PrivateStatus=private"
+        or LOC "$$$/Piwigo/PublishTask/PublicStatus=public"
     if decision == "adopt" then
         LrDialogs.message(
-            "Piwigo Album Visibility",
-            "The visibility stored in Lightroom for album " .. tostring(metaData.name) ..
-            " was out of date: this album is " .. nowText .. " on Piwigo.\n\n" ..
-            "Lightroom has been corrected. The album's visibility was not changed on Piwigo.\n" ..
-            "To change it, edit the album again and use the \"Album is Private\" checkbox.",
+            LOC "$$$/Piwigo/PublishTask/PiwigoAlbumVisibility=Piwigo Album Visibility",
+            LOC "$$$/Piwigo/PublishTask/VisibilityStoredLightroom=The visibility stored in Lightroom for album" .. " " .. tostring(metaData.name) ..
+            " " .. LOC "$$$/Piwigo/PublishTask/OutDateAlbum=was out of date: this album is" .. " " .. nowText .. " " .. LOC "$$$/Piwigo/PublishTask/Piwigo=on Piwigo.\n\n" ..
+            LOC "$$$/Piwigo/PublishTask/LightroomCorrectedAlbum=Lightroom has been corrected. The album's visibility was not changed on Piwigo.\n" ..
+            LOC "$$$/Piwigo/PublishTask/ChangeEditAlbum=To change it, edit the album again and use the \"Album is Private\" checkbox.",
             "info"
         )
     elseif statusRefused then
         LrDialogs.message(
-            "Piwigo Album Visibility",
-            "The visibility of album " .. tostring(metaData.name) .. " could not be changed on Piwigo (" ..
-            (utils.nilOrEmpty(callStatus.statusMsg) and "unknown error" or callStatus.statusMsg) .. ").\n\n" ..
-            "This album is still " .. nowText .. ".",
+            LOC "$$$/Piwigo/PublishTask/PiwigoAlbumVisibility=Piwigo Album Visibility",
+            LOC "$$$/Piwigo/PublishTask/VisibilityAlbum=The visibility of album" .. " " .. tostring(metaData.name) .. " " .. LOC "$$$/Piwigo/PublishTask/CouldChangedPiwigo=could not be changed on Piwigo (" ..
+            (utils.nilOrEmpty(callStatus.statusMsg) and LOC "$$$/Piwigo/PiwigoAPI/UnknownError2=unknown error" or callStatus.statusMsg) .. ").\n\n" ..
+            LOC "$$$/Piwigo/PublishTask/AlbumStill=This album is still" .. " " .. nowText .. ".",
             "warning"
         )
     end
@@ -280,7 +282,7 @@ local function readBackNewAlbumVisibility(publishSettings, info, newCatId)
     syncVisibilityQuietly(publishSettings, info.publishService, newCatId,
         { collection = info.publishedCollection, settings = collectionSettings })
     if collectionSettings.albumPrivate == true and not askedPrivate then
-        return "\n\nThis album is private on Piwigo: an album created under a private album is always private."
+        return LOC "$$$/Piwigo/PublishTask/AlbumPrivatePiwigo=\n\nThis album is private on Piwigo: an album created under a private album is always private."
     end
     return ""
 end
@@ -301,16 +303,16 @@ end
 -- Video preset override per collection (Video Toolkit)
 local function buildVideoPresetUI(f, bind, collectionSettings)
     local vtkPresetItems = {
-        { title = "Use service default",   value = "" },
-        { title = "Small (480p)",          value = "small" },
-        { title = "Medium (720p)",         value = "medium" },
-        { title = "Large (1080p)",         value = "large" },
-        { title = "XLarge (1440p)",        value = "xlarge" },
-        { title = "XXL (2160p)",           value = "xxl" },
-        { title = "Origin (no transcode)", value = "origin" },
+        { title = LOC "$$$/Piwigo/PublishTask/UseServiceDefault=Use service default",   value = "" },
+        { title = LOC "$$$/Piwigo/PublishTask/SmallP=Small (480p)",          value = "small" },
+        { title = LOC "$$$/Piwigo/PublishTask/MediumP=Medium (720p)",         value = "medium" },
+        { title = LOC "$$$/Piwigo/PublishTask/LargeP=Large (1080p)",         value = "large" },
+        { title = LOC "$$$/Piwigo/PublishTask/XlargeP=XLarge (1440p)",        value = "xlarge" },
+        { title = LOC "$$$/Piwigo/PublishTask/XxlP=XXL (2160p)",           value = "xxl" },
+        { title = LOC "$$$/Piwigo/PublishTask/OriginNoTranscode=Origin (no transcode)", value = "origin" },
     }
     return f:group_box {
-        title = "Video Preset Override",
+        title = LOC "$$$/Piwigo/PublishTask/VideoPresetOverride=Video Preset Override",
         font = "<system/bold>",
         size = 'regular',
         fill_horizontal = 1,
@@ -319,14 +321,14 @@ local function buildVideoPresetUI(f, bind, collectionSettings)
         f:row {
             fill_horizontal = 1,
             f:static_text {
-                title = "Video preset:",
+                title = LOC "$$$/Piwigo/PublishTask/VideoPresetColon=Video preset:",
                 font = "<system>",
                 alignment = 'right',
             },
             f:popup_menu {
                 value = bind 'vtkPresetOverride',
                 items = vtkPresetItems,
-                tooltip = "Override the service-level video preset for this album only. 'Use service default' keeps the global setting.",
+                tooltip = LOC "$$$/Piwigo/PublishTask/OverrideServiceLevelVideo=Override the service-level video preset for this album only. 'Use service default' keeps the global setting.",
             },
         },
         f:spacer { height = 2 },
@@ -340,8 +342,8 @@ function PublishTask.viewForCollectionSettings(f, publishSettings, info)
     local thisName = info.name or ""
     if string.sub(thisName, 1, 1) == "[" and string.sub(thisName, -1) == "]" then
         LrDialogs.message(
-            "Edit Piwigo Album",
-            "Cannot edit special collection " .. thisName .. " created by Piwigo Publisher plugin",
+            LOC "$$$/Piwigo/PublishTask/EditPiwigoAlbum=Edit Piwigo Album",
+            LOC "$$$/Piwigo/PublishTask/CannotEditSpecialCollection=Cannot edit special collection" .. " " .. thisName .. " " .. LOC "$$$/Piwigo/PublishTask/CreatedByPiwigoPublisher=created by Piwigo Publisher plugin",
             "info"
         )
         return false
@@ -396,7 +398,7 @@ function PublishTask.updateCollectionSettings(publishSettings, info)
     if not publishService then
         log:info('updateCollectionSettings - publishSettings:\n' ..
             utils.serialiseForLog(utils.anonymisePropertyTable(publishSettings)))
-        LrErrors.throwUserError('updateCollectionSettings - cannot connect find publishService')
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/UpdatecollectionsettingsCannotConnectFind=updateCollectionSettings - cannot connect find publishService")
         return nil
     end
     -- serviceState is a global table containing publishService specific statusData
@@ -405,7 +407,7 @@ function PublishTask.updateCollectionSettings(publishSettings, info)
     log:info("PublishTask.updateCollectionSettings")
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error("Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
     end
 
     local callStatus = {
@@ -438,7 +440,7 @@ function PublishTask.updateCollectionSettings(publishSettings, info)
         -- collection has a remoteId so get album from piwigo
         local thisCat = PiwigoAPI.pwCategoriesGetThis(publishSettings, remoteId)
         if not thisCat then
-            LrErrors.throwUserError('Publish photos to Piwigo - cannot check category exists on piwigo at ' ..
+            LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/PublishPhotosPiwigoCannot=Publish photos to Piwigo - cannot check category exists on piwigo at" .. " " ..
                 publishSettings.host)
             return nil
         end
@@ -460,14 +462,14 @@ function PublishTask.updateCollectionSettings(publishSettings, info)
         local catalog = LrApplication.activeCatalog()
 
         -- switch to use PiwigoAPI.createPublishCollection
-        catalog:withWriteAccessDo("Add Piwigo details to collections", function()
+        catalog:withWriteAccessDo(LOC "$$$/Piwigo/PublishTask/AddPiwigoDetailsCollections=Add Piwigo details to collections", function()
             Collection:setRemoteId(callStatus.newCatId)
             Collection:setRemoteUrl(publishSettings.host .. "/index.php?/category/" .. callStatus.newCatId)
         end, { timeout = 120 })
         local visibilityNote = readBackNewAlbumVisibility(publishSettings, info, callStatus.newCatId)
         LrDialogs.message(
-            "New Piwigo Album",
-            "New Piwigo Album " .. metaData.name .. " created with Piwigo Cat Id " .. callStatus.newCatId ..
+            LOC "$$$/Piwigo/PublishTask/NewPiwigoAlbum=New Piwigo Album",
+            LOC "$$$/Piwigo/PublishTask/NewPiwigoAlbum=New Piwigo Album" .. " " .. metaData.name .. " " .. LOC "$$$/Piwigo/PublishTask/CreatedWithPiwigoCat=created with Piwigo Cat Id" .. " " .. callStatus.newCatId ..
             visibilityNote,
             "info"
         )
@@ -527,7 +529,7 @@ function PublishTask.updateCollectionSetSettings(publishSettings, info)
     if not publishService then
         log:info('updateCollectionSettings - publishSettings:\n' ..
             utils.serialiseForLog(utils.anonymisePropertyTable(publishSettings)))
-        LrErrors.throwUserError('updateCollectionSettings - cannot connect find publishService')
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/UpdatecollectionsettingsCannotConnectFind=updateCollectionSettings - cannot connect find publishService")
         return nil
     end
     -- serviceState is a global table containing publishService specific statusData
@@ -535,7 +537,7 @@ function PublishTask.updateCollectionSetSettings(publishSettings, info)
     local serviceId = publishService.localIdentifier
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error("Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
     end
     local callStatus = {
         status = false,
@@ -580,7 +582,7 @@ function PublishTask.updateCollectionSetSettings(publishSettings, info)
         -- collection has a remoteId so get album from piwigo
         local thisCat = PiwigoAPI.pwCategoriesGetThis(publishSettings, remoteId)
         if not thisCat then
-            LrErrors.throwUserError('Publish photos to Piwigo - cannot check category exists on piwigo at ' ..
+            LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/PublishPhotosPiwigoCannot=Publish photos to Piwigo - cannot check category exists on piwigo at" .. " " ..
                 publishSettings.host)
             return nil
         end
@@ -601,14 +603,14 @@ function PublishTask.updateCollectionSetSettings(publishSettings, info)
         -- add remote id and url to collection
         -- switch to use PiwigoAPI.createPublishCollectionSet
         local catalog = LrApplication.activeCatalog()
-        catalog:withWriteAccessDo("Add Piwigo details to collections", function()
+        catalog:withWriteAccessDo(LOC "$$$/Piwigo/PublishTask/AddPiwigoDetailsCollections=Add Piwigo details to collections", function()
             Collection:setRemoteId(callStatus.newCatId)
             Collection:setRemoteUrl(publishSettings.host .. "/index.php?/category/" .. callStatus.newCatId)
         end, { timeout = 120 })
         local visibilityNote = readBackNewAlbumVisibility(publishSettings, info, callStatus.newCatId)
         LrDialogs.message(
-            "New Piwigo Album",
-            "New Piwigo Album " .. metaData.name .. " created with id " .. callStatus.newCatId .. visibilityNote,
+            LOC "$$$/Piwigo/PublishTask/NewPiwigoAlbum=New Piwigo Album",
+            LOC "$$$/Piwigo/PublishTask/NewPiwigoAlbum=New Piwigo Album" .. " " .. metaData.name .. " " .. LOC "$$$/Piwigo/PublishTask/CreatedWithId=created with id" .. " " .. callStatus.newCatId .. visibilityNote,
             "info"
         )
     end
@@ -626,7 +628,7 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
     if not publishService then
         log:info('reparentPublishedCollection - publishSettings:\n' ..
             utils.serialiseForLog(utils.anonymisePropertyTable(publishSettings)))
-        LrErrors.throwUserError('reparentPublishedCollection - cannot connect find publishService')
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/ReparentpublishedcollectionCannotConnectFind=reparentPublishedCollection - cannot connect find publishService")
         return nil
     end
     -- serviceState is a global table containing publishService specific statusData
@@ -634,7 +636,7 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
     local serviceId = publishService.localIdentifier
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error("Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
     end
 
     -- check for special collection and prevent change if so
@@ -648,7 +650,7 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
     -- throws; it used to run in a separate task, and Lightroom kept moves that Piwigo refused.
     local thisName = info.name
     if string.sub(thisName, 1, 1) == "[" and string.sub(thisName, -1) == "]" then
-        LrErrors.throwUserError("Cannot re-parent a special collection")
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotReParentSpecial=Cannot re-parent a special collection")
     end
 
     local myCat = info.remoteId
@@ -667,8 +669,8 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
     else
         parentCat = allParents[#allParents].remoteCollectionId
         if utils.nilOrEmpty(parentCat) then
-            LrErrors.throwUserError("Cannot move " .. tostring(thisName) .. ": the destination " ..
-                tostring(allParents[#allParents].name) .. " has no Piwigo album.")
+            LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotMove=Cannot move" .. " " .. tostring(thisName) .. LOC "$$$/Piwigo/PublishTask/Destination=: the destination" .. " " ..
+                tostring(allParents[#allParents].name) .. " " .. LOC "$$$/Piwigo/PublishTask/NoPiwigoAlbum=has no Piwigo album.")
         end
     end
 
@@ -677,11 +679,11 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
             return PiwigoAPI.pwCategoriesMove(publishSettings, info, myCat, parentCat, {})
         end)
     if not ok then
-        LrErrors.throwUserError("Error moving album: " .. tostring(callStatus))
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/ErrorMovingAlbumColon=Error moving album:" .. " " .. tostring(callStatus))
     end
     if not callStatus.status then
-        LrErrors.throwUserError("Error moving album: " ..
-            (utils.nilOrEmpty(callStatus.statusMsg) and "unknown error" or callStatus.statusMsg))
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/ErrorMovingAlbumColon=Error moving album:" .. " " ..
+            (utils.nilOrEmpty(callStatus.statusMsg) and LOC "$$$/Piwigo/PiwigoAPI/UnknownError2=unknown error" or callStatus.statusMsg))
     end
 
     -- #49: an album moved under a private album becomes private on Piwigo, with its sub-albums.
@@ -702,7 +704,7 @@ function PublishTask.renamePublishedCollection(publishSettings, info)
     if not publishService then
         log:info('renamePublishedCollection - publishSettings:\n' ..
             utils.serialiseForLog(utils.anonymisePropertyTable(publishSettings)))
-        LrErrors.throwUserError('renamePublishedCollection - cannot connect find publishService')
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/RenamepublishedcollectionCannotConnectFind=renamePublishedCollection - cannot connect find publishService")
         return nil
     end
     -- serviceState is a global table containing publishService specific statusData
@@ -729,13 +731,13 @@ function PublishTask.renamePublishedCollection(publishSettings, info)
     metaData.renameOnly = true
     local serviceId = publishService.localIdentifier
     if string.sub(oldName, 1, 1) == "[" and string.sub(oldName, -1) == "]" then
-        callStatus.statusMsg = "Cannot re-name a special collection"
+        callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/CannotReNameSpecial=Cannot re-name a special collection"
     else
         if utils.nilOrEmpty(remoteId) then
-            callStatus.statusMsg = "no album found on Piwigo"
+            callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/NoAlbumFoundPiwigo=no album found on Piwigo"
         else
             if PWStatusManager.isPiwigoBusy() then
-                callStatus.statusMsg = "Piwigo Publisher is busy. Please try later."
+                callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later."
             else
                 callStatus = PiwigoAPI.pwCategoriesSetinfo(publishSettings, info, metaData)
             end
@@ -763,14 +765,14 @@ function PublishTask.renamePublishedCollection(publishSettings, info)
         LrTasks.startAsyncTask(function()
             LrFunctionContext.callWithContext("revertRename", function(context)
                 local cat = LrApplication.activeCatalog()
-                cat:withWriteAccessDo("Revert failed rename", function()
+                cat:withWriteAccessDo(LOC "$$$/Piwigo/PublishTask/RevertFailedRename=Revert failed rename", function()
                     collection:setName(oldName)
                 end, { timeout = 120 })
             end)
         end)
         LrDialogs.message(
-            "Rename Failed",
-            "The Piwigo rename failed (" .. callStatus.statusMsg .. ").\nThe collection name has been reverted.",
+            LOC "$$$/Piwigo/PublishTask/RenameFailed=Rename Failed",
+            LOC "$$$/Piwigo/PublishTask/PiwigoRenameFailed=The Piwigo rename failed (" .. callStatus.statusMsg .. LOC "$$$/Piwigo/PublishTask/CollectionNameReverted=).\nThe collection name has been reverted.",
             "warning"
         )
     end
@@ -835,14 +837,14 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
     if not publishService then
         log:info('deletePublishedCollection - publishSettings:\n' ..
             utils.serialiseForLog(utils.anonymisePropertyTable(publishSettings)))
-        LrErrors.throwUserError('deletePublishedCollection - cannot connect find publishService')
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/DeletepublishedcollectionCannotConnectFind=deletePublishedCollection - cannot connect find publishService")
         return nil
     end
     -- serviceState is a global table containing publishService specific statusData
     local serviceState = PWStatusManager.getServiceState(publishService)
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error("Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
     end
 
     -- called for both collections and collectionsets
@@ -887,7 +889,7 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
         publishService = publishService
     }
     if utils.nilOrEmpty(catToDelete) then
-        LrDialogs.message("Delete Album", "This collection has no associated Piwigo album to delete.", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PublishTask/DeleteAlbum=Delete Album", LOC "$$$/Piwigo/PublishTask/CollectionNoAssociatedPiwigo=This collection has no associated Piwigo album to delete.", "warning")
         return true
     end
 
@@ -896,11 +898,11 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
     -- of them (two collections linked to one album, a sub-album moved elsewhere in Lightroom,
     -- another service on the same gallery). Lightroom reverts the delete when this throws.
     if not PiwigoAPI.login(publishSettings) then
-        LrErrors.throwUserError("Cannot connect to Piwigo to delete album " .. tostring(catToDelete))
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotConnectPiwigoDelete=Cannot connect to Piwigo to delete album" .. " " .. tostring(catToDelete))
     end
     local gotCats, albumsToDelete, getError = PiwigoAPI.pwCategoriesGet(publishSettings, catToDelete, true)
     if not gotCats then
-        LrErrors.throwUserError("Cannot read album " .. tostring(catToDelete) .. " from Piwigo: " ..
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotReadAlbum=Cannot read album" .. " " .. tostring(catToDelete) .. " " .. LOC "$$$/Piwigo/PublishTask/FromPiwigoColon=from Piwigo:" .. " " ..
             tostring(getError))
     end
     local albumNames = {} -- album id (string) -> name, for this album and its sub-albums
@@ -921,14 +923,14 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
             listed[i] = lines[i]
         end
         if #lines > MAX_LISTED then
-            listed[#listed + 1] = "... and " .. (#lines - MAX_LISTED) .. " more"
+            listed[#listed + 1] = LOC "$$$/Piwigo/PublishTask/And=... and" .. " " .. (#lines - MAX_LISTED) .. " " .. LOC "$$$/Piwigo/PublishTask/More=more"
         end
         local thisAlbum = '"' .. (albumNames[tostring(catToDelete)] or "") .. '" (' .. tostring(catToDelete) .. ")"
         log:info("PublishTask.deletePublishedCollection - keeping Piwigo album " .. thisAlbum ..
             ", albums still used by other collections:\n" .. table.concat(lines, "\n"))
-        LrDialogs.message("Piwigo album kept",
-            "The collection " .. tostring(thisName) .. " is deleted in Lightroom only. Its Piwigo album " ..
-            thisAlbum .. " and all its sub-albums are kept, because other collections still use them:\n" ..
+        LrDialogs.message(LOC "$$$/Piwigo/PublishTask/PiwigoAlbumKept=Piwigo album kept",
+            LOC "$$$/Piwigo/PublishTask/Collection=The collection" .. " " .. tostring(thisName) .. " " .. LOC "$$$/Piwigo/PublishTask/DeletedLightroomOnlyIts=is deleted in Lightroom only. Its Piwigo album" .. " " ..
+            thisAlbum .. " " .. LOC "$$$/Piwigo/PublishTask/AllItsSubAlbumsColon=and all its sub-albums are kept, because other collections still use them:\n" ..
             table.concat(listed, "\n"),
             "warning")
         return true
@@ -939,11 +941,11 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
             return PiwigoAPI.pwCategoriesDelete(publishSettings, info, metaData, { status = false })
         end)
     if not ok then
-        LrErrors.throwUserError("Cannot delete Piwigo album " .. tostring(catToDelete) .. ": " .. tostring(delStatus))
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotDeletePiwigoAlbum=Cannot delete Piwigo album" .. " " .. tostring(catToDelete) .. ": " .. tostring(delStatus))
     end
     if not delStatus.status then
-        LrErrors.throwUserError("Cannot delete Piwigo album " .. tostring(catToDelete) .. ": " ..
-            (utils.nilOrEmpty(delStatus.statusMsg) and "unknown error" or delStatus.statusMsg))
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTask/CannotDeletePiwigoAlbum=Cannot delete Piwigo album" .. " " .. tostring(catToDelete) .. ": " ..
+            (utils.nilOrEmpty(delStatus.statusMsg) and LOC "$$$/Piwigo/PiwigoAPI/UnknownError2=unknown error" or delStatus.statusMsg))
     end
     return true
 end

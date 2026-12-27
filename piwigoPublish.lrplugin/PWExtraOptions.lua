@@ -37,11 +37,11 @@ local function setAlbumCoverFromSelection(service)
     local sources = catalog:getActiveSources()
 
     if utils.nilOrEmpty(selPhotos) then
-        LrDialogs.message("Please select a photo to set as album cover", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PleaseSelectPhotoSet=Please select a photo to set as album cover", "", "warning")
         return false
     end
     if #selPhotos > 1 then
-        LrDialogs.message("Please select a single photo to set as album cover (" .. #selPhotos .. " currently selected)",
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PleaseSelectSinglePhoto=Please select a single photo to set as album cover (" .. #selPhotos .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CurrentlySelected=currently selected)",
             "", "warning")
         return false
     end
@@ -63,7 +63,7 @@ local function setAlbumCoverFromSelection(service)
     end
 
     if not useSource then
-        LrDialogs.message("Please select a photo in a collection from the selected Piwigo Publisher service", "",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhoto=Please select a photo in a collection from the selected Piwigo Publisher service", "",
             "warning")
         return false
     end
@@ -71,7 +71,7 @@ local function setAlbumCoverFromSelection(service)
     local publishSettings = service:getPublishSettings()
     local catId = useSource:getRemoteId()
     if not catId then
-        LrDialogs.message("SetAlbumCover - Can't find Piwigo album ID for remoteId for this publish collection", "",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SetalbumcoverTFindPiwigo=SetAlbumCover - Can't find Piwigo album ID for remoteId for this publish collection", "",
             "warning")
         return false
     end
@@ -79,33 +79,33 @@ local function setAlbumCoverFromSelection(service)
     local thisPubPhoto = utils.findPhotoInCollectionSet(useSource, selPhoto)
     if not thisPubPhoto then
         LrDialogs.message(
-            "PWSetAlbumCover - Can't find this photo in collection set or collections - has it been published?", "",
+            LOC "$$$/Piwigo/PWExtraOptions/PwsetalbumcoverTFindPhotoQuestion=PWSetAlbumCover - Can't find this photo in collection set or collections - has it been published?", "",
             "warning")
         return false
     end
 
     local remoteId = thisPubPhoto:getRemoteId()
     if not remoteId or remoteId == "" then
-        LrDialogs.message("PWSetAlbumCover - Can't find Piwigo photo ID for this photo - has it been published?", "",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PwsetalbumcoverTFindPiwigoQuestion=PWSetAlbumCover - Can't find Piwigo photo ID for this photo - has it been published?", "",
             "warning")
         return false
     end
 
-    local result = LrDialogs.confirm("Set Piwigo Album Cover",
-        "Set selected photo as cover photo for " .. useSource:getName() .. "?", "Ok", "Cancel")
+    local result = LrDialogs.confirm(LOC "$$$/Piwigo/PiwigoAPI/SetPiwigoAlbumCover=Set Piwigo Album Cover",
+        LOC "$$$/Piwigo/PWExtraOptions/SetSelectedPhotoCover=Set selected photo as cover photo for" .. " " .. useSource:getName() .. "?", "Ok", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
     if result ~= 'ok' then
         return false
     end
 
     local rv = PiwigoAPI.login(publishSettings)
     if not rv then
-        LrDialogs.message("SetAlbumCover - cannot connect to Piwigo")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SetalbumcoverCannotConnectPiwigo=SetAlbumCover - cannot connect to Piwigo")
         return false
     end
 
     if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message("User needs webmaster role on Piwigo gallery at " ..
-            publishSettings.host .. " to set album cover")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+            publishSettings.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/SetAlbumCover=to set album cover")
         return false
     end
 
@@ -116,7 +116,7 @@ local function setAlbumCoverFromSelection(service)
     }
     local postResponse = PiwigoAPI.httpPostMultiPart(publishSettings, params)
     if not postResponse.status then
-        LrDialogs.message("Unable to set cover photo - " .. postResponse.statusMsg)
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/UnableSetCoverPhoto=Unable to set cover photo" .. " - " .. postResponse.statusMsg)
         return false
     end
 
@@ -132,7 +132,7 @@ local function sendMetadataForSelection(service)
     local sources = catalog:getActiveSources()
 
     if utils.nilOrEmpty(selPhotos) then
-        LrDialogs.message("Please select photos to resend metadata", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosResend=Please select photos to resend metadata", "", "warning")
         return false
     end
 
@@ -151,26 +151,26 @@ local function sendMetadataForSelection(service)
     end
 
     if not useSource then
-        LrDialogs.message("Please select photos in a collection from the selected Piwigo Publisher service", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosCollection=Please select photos in a collection from the selected Piwigo Publisher service", "", "warning")
         return false
     end
 
     local publishSettings = service:getPublishSettings()
     if not publishSettings then
-        LrDialogs.message("SendMetadata - Can't find publish settings for this publish collection", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SendmetadataTFindPublish=SendMetadata - Can't find publish settings for this publish collection", "", "warning")
         return false
     end
 
-    local result = LrDialogs.confirm("Send Metadata to Piwigo",
-        "Send metadata to Piwigo for " .. #selPhotos .. " photo(s) in album " .. useSource:getName() .. "?", "Ok",
-        "Cancel")
+    local result = LrDialogs.confirm(LOC "$$$/Piwigo/PWExtraOptions/SendMetadataPiwigo=Send Metadata to Piwigo",
+        LOC "$$$/Piwigo/PWExtraOptions/SendMetadataPiwigo2=Send metadata to Piwigo for" .. " " .. #selPhotos .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PhotoSAlbum=photo(s) in album" .. " " .. useSource:getName() .. "?", "Ok",
+        LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
     if result ~= 'ok' then
         return false
     end
 
     local progressScope = LrProgressScope {
-        title = "Update Metadata...",
-        caption = "Starting...",
+        title = LOC "$$$/Piwigo/PWExtraOptions/UpdateMetadata=Update Metadata" .. "...",
+        caption = LOC "$$$/Piwigo/PiwigoAPI/Starting=Starting" .. "...",
     }
 
     for pp, lrPhoto in pairs(selPhotos) do
@@ -178,12 +178,12 @@ local function sendMetadataForSelection(service)
             break
         end
         progressScope:setPortionComplete(pp, #selPhotos)
-        progressScope:setCaption("Processing " .. pp .. " of " .. #selPhotos .. " photographs")
+        progressScope:setCaption(LOC "$$$/Piwigo/PiwigoAPI/Processing=Processing" .. " " .. pp .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. #selPhotos .. " " .. LOC "$$$/Piwigo/PWExtraOptions/Photographs=photographs")
 
         local thisPubPhoto = utils.findPhotoInCollectionSet(useSource, lrPhoto)
         if not thisPubPhoto then
             LrDialogs.message(
-                "SendMetadata - Can't find this photo in collection set or collections - has it been published?", "",
+                LOC "$$$/Piwigo/PWExtraOptions/SendmetadataTFindPhotoQuestion=SendMetadata - Can't find this photo in collection set or collections - has it been published?", "",
                 "warning")
             progressScope:done()
             return false
@@ -191,7 +191,7 @@ local function sendMetadataForSelection(service)
 
         local remoteId = thisPubPhoto:getRemoteId()
         if not remoteId then
-            LrDialogs.message("SendMetadata - Can't find Piwigo photo ID for this photo - has it been published?", "",
+            LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SendmetadataTFindPiwigoQuestion=SendMetadata - Can't find Piwigo photo ID for this photo - has it been published?", "",
                 "warning")
             progressScope:done()
             return false
@@ -202,7 +202,7 @@ local function sendMetadataForSelection(service)
 
         local callStatus = PiwigoAPI.updateMetadata(publishSettings, lrPhoto, metaData)
         if not callStatus.status then
-            LrDialogs.message("Unable to set metadata for uploaded photo - " .. callStatus.statusMsg)
+            LrDialogs.message(LOC "$$$/Piwigo/PublishTaskImageProcessing/UnableSetMetadataUploaded=Unable to set metadata for uploaded photo" .. " - " .. callStatus.statusMsg)
         end
     end
 
@@ -232,20 +232,20 @@ local function convertSelectionCollectionToSet(publishService)
     end
 
     if not selectedCollection then
-        LrDialogs.message("CollToSet - Can't access selected collection in the chosen service", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ColltosetTAccessSelected=CollToSet - Can't access selected collection in the chosen service", "", "warning")
         return false
     end
 
     if selectedCollection:type() == "LrPublishedCollectionSet" then
         LrDialogs.message(
-            "CollToSet - You selected a Published Collection Set. Please select a Published Collection.", "",
+            LOC "$$$/Piwigo/PWExtraOptions/ColltosetYouSelectedPublished=CollToSet - You selected a Published Collection Set. Please select a Published Collection.", "",
             "warning")
         return false
     end
 
     local publishSettings = publishService:getPublishSettings()
     if not publishSettings then
-        LrDialogs.message("CollToSet - Can't find publish settings for this publish collection", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ColltosetTFindPublish=CollToSet - Can't find publish settings for this publish collection", "", "warning")
         return false
     end
 
@@ -255,13 +255,13 @@ local function convertSelectionCollectionToSet(publishService)
 
     if selColParent then
         if selCollName == PiwigoAPI.buildSpecialCollectionName(selColParent:getName()) then
-            LrDialogs.message("Special collections cannot be converted to Collection Sets", "", "warning")
+            LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SpecialCollectionsCannotConverted=Special collections cannot be converted to Collection Sets", "", "warning")
             return false
         end
     end
 
-    local result = LrDialogs.confirm("Convert Published Collection to Set",
-        "Convert " .. selCollName .. " to a Published Collection Set?", "Ok", "Cancel")
+    local result = LrDialogs.confirm(LOC "$$$/Piwigo/PWExtraOptions/ConvertPublishedCollectionSet=Convert Published Collection to Set",
+        LOC "$$$/Piwigo/PWExtraOptions/Convert=Convert" .. " " .. selCollName .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PublishedCollectionSetQuestion=to a Published Collection Set?", "Ok", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
     if result ~= 'ok' then
         return false
     end
@@ -304,7 +304,7 @@ local function sampleList(items, maxItems)
     local lines = {}
     for i, item in ipairs(items) do
         if i > maxItems then
-            table.insert(lines, "  ... (+" .. (#items - maxItems) .. " more)")
+            table.insert(lines, "  ... (+" .. (#items - maxItems) .. " " .. LOC "$$$/Piwigo/PWExtraOptions/More=more)")
             break
         end
         table.insert(lines, "  " .. item)
@@ -333,15 +333,15 @@ local function resyncAlbumWithPiwigo(service)
         end
     end
     if not useCollection then
-        LrDialogs.message("Resync Album",
-            "Please select a published collection (not a collection set) in the selected Piwigo Publisher service.",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album",
+            LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection=Please select a published collection (not a collection set) in the selected Piwigo Publisher service.",
             "warning")
         return false
     end
 
     local catId = useCollection:getRemoteId()
     if utils.nilOrEmpty(catId) then
-        LrDialogs.message("Resync Album", "Selected collection has no linked Piwigo album (missing remote ID).",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/SelectedCollectionNoLinked=Selected collection has no linked Piwigo album (missing remote ID).",
             "warning")
         return false
     end
@@ -350,34 +350,34 @@ local function resyncAlbumWithPiwigo(service)
 
     local publishSettings = service:getPublishSettings()
     if not publishSettings then
-        LrDialogs.message("Resync Album", "Cannot read publish settings for the selected service.", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/CannotReadPublishSettings=Cannot read publish settings for the selected service.", "warning")
         return false
     end
 
     local serviceState = PWStatusManager.getServiceState(service)
     if PWStatusManager.isPiwigoBusy() then
-        utils.pwBusyMessage("PWExtraOptions.resyncAlbumWithPiwigo", "Resync Album")
+        utils.pwBusyMessage("PWExtraOptions.resyncAlbumWithPiwigo", LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album")
         return false
     end
 
     if not PiwigoAPI.login(publishSettings) then
-        LrDialogs.message("Resync Album", "Cannot connect to Piwigo at " .. tostring(publishSettings.host),
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host),
             "warning")
         return false
     end
     if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message("Resync Album", "User needs webmaster role on Piwigo gallery at " ..
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end
 
-    local progressScope = LrProgressScope { title = "Resync album " .. collName, caption = "Reading Piwigo album..." }
+    local progressScope = LrProgressScope { title = LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum2=Resync album" .. " " .. collName, caption = LOC "$$$/Piwigo/PWExtraOptions/ReadingPiwigoAlbum=Reading Piwigo album" .. "..." }
 
     -- 2. Piwigo side
     local pwResult = PiwigoAPI.getCategoryImages(publishSettings, catId)
     if not pwResult.status then
         progressScope:done()
-        LrDialogs.message("Resync Album", "Cannot list photos of Piwigo album " .. catId .. " - " ..
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/CannotListPhotosPiwigo=Cannot list photos of Piwigo album" .. " " .. catId .. " - " ..
             tostring(pwResult.statusMsg), "warning")
         return false
     end
@@ -390,7 +390,7 @@ local function resyncAlbumWithPiwigo(service)
     end
 
     -- 3. Lightroom side: remote ids of every collection of this service linked to the same album
-    progressScope:setCaption("Reading Lightroom collections...")
+    progressScope:setCaption(LOC "$$$/Piwigo/PWExtraOptions/ReadingLightroomCollections=Reading Lightroom collections" .. "...")
     local lrIds = {}
     local lrCount = 0
     for _, coll in ipairs(collectServiceCollections(service, {})) do
@@ -406,7 +406,7 @@ local function resyncAlbumWithPiwigo(service)
     end
 
     -- 4. index LrC photos by the Piwigo image id stored in their plugin metadata (pwImageURL)
-    progressScope:setCaption("Matching Piwigo images to Lightroom photos...")
+    progressScope:setCaption(LOC "$$$/Piwigo/PWExtraOptions/MatchingPiwigoImagesLightroom=Matching Piwigo images to Lightroom photos" .. "...")
     local lrPhotoByPwId = {}
     local withUrl = catalog:findPhotosWithProperty(_PLUGIN.id, "pwImageURL") or {}
     if #withUrl > 0 then
@@ -440,7 +440,7 @@ local function resyncAlbumWithPiwigo(service)
             table.insert(missing, {
                 id = rid,
                 pubPhoto = pubPhoto,
-                label = (pubPhoto:getPhoto():getFormattedMetadata("fileName") or "?") .. " (id " .. rid .. ")",
+                label = (pubPhoto:getPhoto():getFormattedMetadata("fileName") or "?") .. " " .. LOC "$$$/Piwigo/PWExtraOptions/Id=(id" .. " " .. rid .. ")",
             })
         end
     end
@@ -460,16 +460,16 @@ local function resyncAlbumWithPiwigo(service)
     end
 
     -- 6. summary
-    local header = string.format("Piwigo album: %d photo(s)    Lightroom collection: %d photo(s)",
+    local header = string.format(LOC "$$$/Piwigo/PWExtraOptions/PiwigoAlbumDPhoto=Piwigo album: %d photo(s)    Lightroom collection: %d photo(s)",
         #pwResult.images, lrCount)
     if adminCount and adminCount ~= #pwResult.images then
         header = header .. string.format(
-            "\nWARNING: Piwigo reports %d photo(s) in this album but only %d are visible to this account " ..
-            "(privacy level?). Hidden photos are not checked.", adminCount, #pwResult.images)
+            LOC "$$$/Piwigo/PWExtraOptions/WarningPiwigoReportsD=\nWARNING: Piwigo reports %d photo(s) in this album but only %d are visible to this account" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/PrivacyLevelHiddenPhotos=(privacy level?). Hidden photos are not checked.", adminCount, #pwResult.images)
     end
 
     if #extraKnown == 0 and #extraUnknown == 0 and #missing == 0 then
-        LrDialogs.message("Resync Album - " .. collName, "Album and collection are in sync.\n\n" .. header, "info")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album" .. " - " .. collName, LOC "$$$/Piwigo/PWExtraOptions/AlbumCollectionSync=Album and collection are in sync.\n\n" .. header, "info")
         return true
     end
 
@@ -492,7 +492,7 @@ local function resyncAlbumWithPiwigo(service)
     end
 
     if #reports > 0 then
-        LrDialogs.message("Resync Album - " .. collName, table.concat(reports, "\n\n"), allOk and "info" or "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album" .. " - " .. collName, table.concat(reports, "\n\n"), allOk and "info" or "warning")
     end
     return allOk
 end
@@ -512,25 +512,25 @@ removeExtraPhotos = function(publishSettings, catalog, service, useCollection, c
     end
     if #extraKnown > 0 then
         table.insert(summary, string.format(
-            "\n%d photo(s) on Piwigo come from Lightroom but are no longer in this collection:\n%s",
+            LOC "$$$/Piwigo/PWExtraOptions/DPhotoSPiwigo=\n%d photo(s) on Piwigo come from Lightroom but are no longer in this collection:\n%s",
             #extraKnown, sampleList(knownNames, 8)))
     end
     if #extraUnknown > 0 then
         table.insert(summary, string.format(
-            "\n%d photo(s) on Piwigo have no known Lightroom origin (e.g. uploaded from the web):\n%s",
+            LOC "$$$/Piwigo/PWExtraOptions/DPhotoSPiwigo2=\n%d photo(s) on Piwigo have no known Lightroom origin (e.g. uploaded from the web):\n%s",
             #extraUnknown, sampleList(unknownNames, 8)))
     end
     table.insert(summary,
-        "\nRemoving a photo takes it out of this album; it is deleted from Piwigo only if it is in no other album.")
+        LOC "$$$/Piwigo/PWExtraOptions/RemovingPhotoTakesOut=\nRemoving a photo takes it out of this album; it is deleted from Piwigo only if it is in no other album.")
 
-    local actionVerb = (#extraKnown > 0) and ("Remove " .. #extraKnown .. " Lightroom photo(s)") or nil
-    local otherVerb = (#extraUnknown > 0) and ("Remove all " .. (#extraKnown + #extraUnknown) .. " photo(s)") or nil
+    local actionVerb = (#extraKnown > 0) and (LOC "$$$/Piwigo/PWExtraOptions/Remove=Remove" .. " " .. #extraKnown .. " " .. LOC "$$$/Piwigo/PWExtraOptions/LightroomPhotoS=Lightroom photo(s)") or nil
+    local otherVerb = (#extraUnknown > 0) and (LOC "$$$/Piwigo/PWExtraOptions/RemoveAll=Remove all" .. " " .. (#extraKnown + #extraUnknown) .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PhotoS=photo(s)") or nil
     if not actionVerb then
         actionVerb, otherVerb = otherVerb, nil
     end
 
-    local choice = LrDialogs.confirm("Resync Album - " .. collName, table.concat(summary, "\n"), actionVerb,
-        "Skip", otherVerb)
+    local choice = LrDialogs.confirm(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album" .. " - " .. collName, table.concat(summary, "\n"), actionVerb,
+        LOC "$$$/Piwigo/PWExtraOptions/Skip=Skip", otherVerb)
     if choice == "cancel" then
         return true, nil
     end
@@ -542,19 +542,19 @@ removeExtraPhotos = function(publishSettings, catalog, service, useCollection, c
     end
 
     -- 7. remove
-    local busyToken = PWStatusManager.acquireBusy(service, "resync album (removing photos)")
+    local busyToken = PWStatusManager.acquireBusy(service, LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbumRemovingPhotos=resync album (removing photos)")
     if not busyToken then
-        utils.pwBusyMessage("PWExtraOptions", "Resync Album")
+        utils.pwBusyMessage("PWExtraOptions", LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album")
         return false
     end
     local removed, deleted, failed = 0, 0, {}
     local ok, err = LrTasks.pcall(function()
-        local scope = LrProgressScope { title = "Resync album " .. collName, caption = "Removing photos..." }
+        local scope = LrProgressScope { title = LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum2=Resync album" .. " " .. collName, caption = LOC "$$$/Piwigo/PWExtraOptions/RemovingPhotos=Removing photos" .. "..." }
         for i, e in ipairs(toRemove) do
             PWStatusManager.touchBusy(busyToken)
             if scope:isCanceled() then break end
             scope:setPortionComplete(i - 1, #toRemove)
-            scope:setCaption("Removing " .. i .. " of " .. #toRemove .. " - " .. e.file)
+            scope:setCaption(LOC "$$$/Piwigo/PWExtraOptions/Removing=Removing" .. " " .. i .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Of=of" .. " " .. #toRemove .. " - " .. e.file)
 
             local callStatus = PiwigoAPI.removeImageFromCategory(publishSettings, e.id, catId)
             if callStatus.status then
@@ -576,14 +576,14 @@ removeExtraPhotos = function(publishSettings, catalog, service, useCollection, c
     end)
     PWStatusManager.releaseBusy(busyToken, service)
 
-    local report = string.format("%d photo(s) removed from the album, %d of them deleted from Piwigo.",
+    local report = string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoSRemoved=%d photo(s) removed from the album, %d of them deleted from Piwigo.",
         removed, deleted)
     if #failed > 0 then
-        report = report .. string.format("\n%d removal failure(s) - run Resync again to retry:\n%s", #failed,
+        report = report .. string.format(LOC "$$$/Piwigo/PWExtraOptions/DRemovalFailureS=\n%d removal failure(s) - run Resync again to retry:\n%s", #failed,
             sampleList(failed, 8))
     end
     if not ok then
-        report = report .. "\nUnexpected error: " .. tostring(err)
+        report = report .. LOC "$$$/Piwigo/PWExtraOptions/UnexpectedErrorColon=\nUnexpected error:" .. " " .. tostring(err)
     end
     return ok and #failed == 0, report
 end
@@ -596,7 +596,7 @@ end
 fixMissingPhotos = function(publishSettings, catalog, service, collName, catId, header, missing)
     local toReattach, toRepublish, inAlbum, unknown = {}, {}, {}, {}
 
-    local scope = LrProgressScope { title = "Resync album " .. collName, caption = "Checking missing photos..." }
+    local scope = LrProgressScope { title = LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum2=Resync album" .. " " .. collName, caption = LOC "$$$/Piwigo/PWExtraOptions/CheckingMissingPhotos=Checking missing photos" .. "..." }
     for i, m in ipairs(missing) do
         scope:setPortionComplete(i - 1, #missing)
         local check = PiwigoAPI.checkPhoto(publishSettings, m.id)
@@ -634,11 +634,11 @@ fixMissingPhotos = function(publishSettings, catalog, service, collName, catId, 
 
     local notes = {}
     if #inAlbum > 0 then
-        table.insert(notes, string.format("%d photo(s) are in the album but hidden from this account " ..
-            "(privacy level) - nothing to do.", #inAlbum))
+        table.insert(notes, string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoS=%d photo(s) are in the album but hidden from this account" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/PrivacyLevelNothingDo=(privacy level) - nothing to do.", #inAlbum))
     end
     if #unknown > 0 then
-        table.insert(notes, string.format("%d photo(s) could not be checked (see log):\n%s", #unknown,
+        table.insert(notes, string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoSCould=%d photo(s) could not be checked (see log):\n%s", #unknown,
             sampleList(labels(unknown), 5)))
     end
 
@@ -646,35 +646,35 @@ fixMissingPhotos = function(publishSettings, catalog, service, collName, catId, 
         return #unknown == 0, table.concat(notes, "\n")
     end
 
-    local summary = { header, string.format("\n%d photo(s) of the collection are no longer in the Piwigo album.",
+    local summary = { header, string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoSCollection=\n%d photo(s) of the collection are no longer in the Piwigo album.",
         #missing) }
     if #toReattach > 0 then
         table.insert(summary, string.format(
-            "\n%d photo(s) still exist on Piwigo (in other albums). They will be added back to this album " ..
-            "and keep their Piwigo ID:\n%s", #toReattach, sampleList(labels(toReattach), 6)))
+            LOC "$$$/Piwigo/PWExtraOptions/DPhotoSStill=\n%d photo(s) still exist on Piwigo (in other albums). They will be added back to this album" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/KeepTheirPiwigoId=and keep their Piwigo ID:\n%s", #toReattach, sampleList(labels(toReattach), 6)))
     end
     if #toRepublish > 0 then
         table.insert(summary, string.format(
-            "\n%d photo(s) were deleted from Piwigo. They will be marked to republish: at the next publish " ..
-            "they are uploaded again with a NEW Piwigo ID (links, comments and favorites of the old image " ..
-            "cannot be recovered):\n%s", #toRepublish, sampleList(labels(toRepublish), 6)))
+            LOC "$$$/Piwigo/PWExtraOptions/DPhotoSDeleted=\n%d photo(s) were deleted from Piwigo. They will be marked to republish: at the next publish" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/TheyUploadedAgainWith=they are uploaded again with a NEW Piwigo ID (links, comments and favorites of the old image" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/CannotRecoveredS=cannot be recovered):\n%s", #toRepublish, sampleList(labels(toRepublish), 6)))
     end
     for _, n in ipairs(notes) do table.insert(summary, "\n" .. n) end
 
-    local choice = LrDialogs.confirm("Resync Album - " .. collName .. " - missing photos",
-        table.concat(summary, "\n"), "Fix " .. (#toReattach + #toRepublish) .. " photo(s)", "Skip")
+    local choice = LrDialogs.confirm(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album" .. " - " .. collName .. " " .. LOC "$$$/Piwigo/PWExtraOptions/MissingPhotos=- missing photos",
+        table.concat(summary, "\n"), LOC "$$$/Piwigo/PWExtraOptions/Fix=Fix" .. " " .. (#toReattach + #toRepublish) .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PhotoS=photo(s)", LOC "$$$/Piwigo/PWExtraOptions/Skip=Skip")
     if choice ~= "ok" then
         return true, nil
     end
 
     local reattached, marked, failed = 0, 0, {}
-    local busyToken = PWStatusManager.acquireBusy(service, "resync album (fixing missing photos)")
+    local busyToken = PWStatusManager.acquireBusy(service, LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbumFixingMissing=resync album (fixing missing photos)")
     if not busyToken then
-        utils.pwBusyMessage("PWExtraOptions", "Resync Album")
+        utils.pwBusyMessage("PWExtraOptions", LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album")
         return false
     end
     local ok, err = LrTasks.pcall(function()
-        local fixScope = LrProgressScope { title = "Resync album " .. collName, caption = "Adding photos back..." }
+        local fixScope = LrProgressScope { title = LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum2=Resync album" .. " " .. collName, caption = LOC "$$$/Piwigo/PWExtraOptions/AddingPhotosBack=Adding photos back" .. "..." }
         for i, m in ipairs(toReattach) do
             PWStatusManager.touchBusy(busyToken)
             if fixScope:isCanceled() then break end
@@ -694,7 +694,7 @@ fixMissingPhotos = function(publishSettings, catalog, service, collName, catId, 
         fixScope:done()
 
         if #toRepublish > 0 then
-            catalog:withWriteAccessDo("Mark photos to republish", function()
+            catalog:withWriteAccessDo(LOC "$$$/Piwigo/PWExtraOptions/MarkPhotosRepublish=Mark photos to republish", function()
                 for _, m in ipairs(toRepublish) do
                     m.pubPhoto:setEditedFlag(true)
                     marked = marked + 1
@@ -707,18 +707,18 @@ fixMissingPhotos = function(publishSettings, catalog, service, collName, catId, 
 
     local lines = {}
     if #toReattach > 0 then
-        table.insert(lines, string.format("%d photo(s) added back to the album (Piwigo ID kept).", reattached))
+        table.insert(lines, string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoSAdded=%d photo(s) added back to the album (Piwigo ID kept).", reattached))
     end
     if #toRepublish > 0 then
-        table.insert(lines, string.format("%d photo(s) marked to republish - click Publish to upload them again.",
+        table.insert(lines, string.format(LOC "$$$/Piwigo/PWExtraOptions/DPhotoSMarked=%d photo(s) marked to republish - click Publish to upload them again.",
             marked))
     end
     if #failed > 0 then
-        table.insert(lines, string.format("%d failure(s) - run Resync again to retry:\n%s", #failed,
+        table.insert(lines, string.format(LOC "$$$/Piwigo/PWExtraOptions/DFailureSRun=%d failure(s) - run Resync again to retry:\n%s", #failed,
             sampleList(failed, 6)))
     end
     if not ok then
-        table.insert(lines, "Unexpected error: " .. tostring(err))
+        table.insert(lines, LOC "$$$/Piwigo/PWExtraOptions/UnexpectedErrorColon2=Unexpected error:" .. " " .. tostring(err))
     end
     for _, n in ipairs(notes) do table.insert(lines, n) end
     return ok and #failed == 0 and #unknown == 0, table.concat(lines, "\n")
@@ -745,24 +745,24 @@ local function syncCurrentAlbumSortNow(service)
     end
 
     if not useCollection then
-        LrDialogs.message("Please select a published collection in the selected Piwigo Publisher service.", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection2=Please select a published collection in the selected Piwigo Publisher service.", "", "warning")
         return false
     end
 
     local categoryId = useCollection:getRemoteId()
     if utils.nilOrEmpty(categoryId) then
-        LrDialogs.message("Selected collection has no linked Piwigo album (missing remote ID).", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SelectedCollectionNoLinked=Selected collection has no linked Piwigo album (missing remote ID).", "", "warning")
         return false
     end
 
     if not publishSettings then
-        LrDialogs.message("Cannot read publish settings for the selected collection.", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/CannotReadPublishSettings2=Cannot read publish settings for the selected collection.", "", "warning")
         return false
     end
 
     local publishedPhotos = useCollection:getPublishedPhotos() or {}
     if #publishedPhotos == 0 then
-        LrDialogs.message("Selected collection has no published photos to sync.", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SelectedCollectionNoPublished=Selected collection has no published photos to sync.", "", "warning")
         return false
     end
 
@@ -775,16 +775,16 @@ local function syncCurrentAlbumSortNow(service)
     end
 
     if #imageIdSequence == 0 then
-        LrDialogs.message("No publishable remote photo IDs were found in the selected collection.", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/NoPublishableRemotePhoto=No publishable remote photo IDs were found in the selected collection.", "", "warning")
         return false
     end
 
     local result = LrDialogs.confirm(
-        "Sync Current Album Sort Now",
-        "Sync the current Lightroom order for " .. tostring(#imageIdSequence) .. " photo(s) to Piwigo album \"" ..
+        LOC "$$$/Piwigo/PWExtraOptions/SyncCurrentAlbumSort=Sync Current Album Sort Now",
+        LOC "$$$/Piwigo/PWExtraOptions/SyncCurrentLightroomOrder=Sync the current Lightroom order for" .. " " .. tostring(#imageIdSequence) .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PhotoSPiwigoAlbum=photo(s) to Piwigo album \"" ..
         useCollection:getName() .. "\"?",
-        "Sync",
-        "Cancel"
+        LOC "$$$/Piwigo/PWExtraOptions/Sync=Sync",
+        LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel"
     )
 
     if result ~= "ok" then
@@ -792,22 +792,22 @@ local function syncCurrentAlbumSortNow(service)
     end
 
     if not PiwigoAPI.login(publishSettings) then
-        LrDialogs.message("Sync Current Album Sort Now",
-            "Cannot connect to Piwigo at " .. tostring(publishSettings.host), "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/SyncCurrentAlbumSort=Sync Current Album Sort Now",
+            LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host), "warning")
         return false
     end
 
     local orderStatus = PiwigoAPI.setAlbumRankOrder(publishSettings, categoryId)
     if not orderStatus.available then
         LrDialogs.message(
-            "Album sort mode not set on Piwigo",
-            "Setting it needs an up-to-date Lightroom Companion plugin (Free edition is enough) " ..
-            "installed and active on your Piwigo server.\n" ..
-            "Without it, set album sort order manually in Piwigo (Album -> Edit -> Sort order: Manual).",
+            LOC "$$$/Piwigo/PWExtraOptions/AlbumSortModeSet=Album sort mode not set on Piwigo",
+            LOC "$$$/Piwigo/PWExtraOptions/SettingNeedsUp=Setting it needs an up-to-date Lightroom Companion plugin (Free edition is enough)" .. " " ..
+            LOC "$$$/Piwigo/PWExtraOptions/InstalledActiveYourPiwigo=installed and active on your Piwigo server.\n" ..
+            LOC "$$$/Piwigo/PWExtraOptions/WithoutSetAlbumSort=Without it, set album sort order manually in Piwigo (Album -> Edit -> Sort order: Manual).",
             "warning"
         )
     elseif not orderStatus.status then
-        LrDialogs.message("Unable to set album sort mode on Piwigo", orderStatus.statusMsg or "Unknown error",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UnableSetAlbumSort=Unable to set album sort mode on Piwigo", orderStatus.statusMsg or LOC "$$$/Piwigo/PiwigoAPI/UnknownError=Unknown error",
             "warning")
         return false
     end
@@ -816,14 +816,14 @@ local function syncCurrentAlbumSortNow(service)
     log:info("Sort order is " .. utils.serialiseForLog(imageIdSequence))
     local rankStatus = PiwigoAPI.pwImagesSetRank(publishSettings, categoryId, imageIdSequence)
     if not rankStatus.status then
-        LrDialogs.message("Unable to sync current album order to Piwigo", rankStatus.statusMsg or "Unknown error",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UnableSyncCurrentAlbum=Unable to sync current album order to Piwigo", rankStatus.statusMsg or LOC "$$$/Piwigo/PiwigoAPI/UnknownError=Unknown error",
             "warning")
         return false
     end
 
     LrDialogs.message(
-        "Album Sort Synced",
-        "Synced current Lightroom order for " .. tostring(#imageIdSequence) .. " photo(s) to Piwigo album \"" ..
+        LOC "$$$/Piwigo/PWExtraOptions/AlbumSortSynced=Album Sort Synced",
+        LOC "$$$/Piwigo/PWExtraOptions/SyncedCurrentLightroomOrder=Synced current Lightroom order for" .. " " .. tostring(#imageIdSequence) .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PhotoSPiwigoAlbum=photo(s) to Piwigo album \"" ..
         useCollection:getName() .. "\".",
         "info"
     )
@@ -837,11 +837,11 @@ local function checkImageFormats(service)
     -- Finds photos published by THIS service whose file on Piwigo kept an old extension
     -- after a republish in another format, and asks the companion to align them.
     log:info("PWExtraOptions.checkImageFormats")
-    local title = "Check Image Formats"
+    local title = LOC "$$$/Piwigo/PWExtraOptions/CheckImageFormats=Check Image Formats"
 
     local publishSettings = service:getPublishSettings()
     if not publishSettings then
-        LrDialogs.message(title, "Cannot read publish settings for the selected service.", "warning")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/CannotReadPublishSettings=Cannot read publish settings for the selected service.", "warning")
         return false
     end
 
@@ -852,11 +852,11 @@ local function checkImageFormats(service)
     end
 
     if not PiwigoAPI.login(publishSettings) then
-        LrDialogs.message(title, "Cannot connect to Piwigo at " .. tostring(publishSettings.host), "warning")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host), "warning")
         return false
     end
     if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(title, "User needs webmaster role on Piwigo gallery at " ..
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end
@@ -865,7 +865,7 @@ local function checkImageFormats(service)
     publishSettings._formatAlignSupport = nil
     if not PiwigoAPI.getFormatAlignSupport(publishSettings) then
         LrDialogs.message(title,
-            "This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
+            LOC "$$$/Piwigo/PWExtraOptions/NeedsLightroomCompanionPlugin=This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
             "warning")
         return false
     end
@@ -882,18 +882,18 @@ local function checkImageFormats(service)
         end
     end
     if #ids == 0 then
-        LrDialogs.message(title, "The selected service has no published photos.", "info")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/SelectedServiceNoPublished=The selected service has no published photos.", "info")
         return false
     end
 
     local listStatus = PiwigoAPI.listFormatMismatches(publishSettings, ids)
     if not listStatus.status then
-        LrDialogs.message(title, "Cannot read image formats from Piwigo - " .. tostring(listStatus.statusMsg), "warning")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/CannotReadImageFormats=Cannot read image formats from Piwigo" .. " - " .. tostring(listStatus.statusMsg), "warning")
         return false
     end
     local mismatches = listStatus.images
     if #mismatches == 0 then
-        LrDialogs.message(title, "All published photos are consistent.", "info")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/AllPublishedPhotosConsistent=All published photos are consistent.", "info")
         return true
     end
 
@@ -902,22 +902,22 @@ local function checkImageFormats(service)
         table.insert(samples, tostring(img.file) .. "  (" .. tostring(img.path) .. ")")
     end
     local answer = LrDialogs.confirm(title,
-        #mismatches .. " published photo(s) have a file extension that no longer matches their format.\n\n" ..
+        #mismatches .. " " .. LOC "$$$/Piwigo/PWExtraOptions/PublishedPhotoSFile=published photo(s) have a file extension that no longer matches their format.\n\n" ..
         sampleList(samples, 10),
-        "Align all", "Cancel")
+        LOC "$$$/Piwigo/PWExtraOptions/AlignAll=Align all", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
     if answer ~= "ok" then
         return false
     end
 
     -- lock the service like Resync does: a publish running meanwhile could write to a path being renamed
     local aligned, already, failed, canceled = 0, 0, 0, false
-    local busyToken = PWStatusManager.acquireBusy(service, "aligning image formats")
+    local busyToken = PWStatusManager.acquireBusy(service, LOC "$$$/Piwigo/PWExtraOptions/AligningImageFormats2=aligning image formats")
     if not busyToken then
-        utils.pwBusyMessage("PWExtraOptions", "Check Image Formats")
+        utils.pwBusyMessage("PWExtraOptions", LOC "$$$/Piwigo/PWExtraOptions/CheckImageFormats=Check Image Formats")
         return false
     end
     local ok, err = LrTasks.pcall(function()
-        local scope = LrProgressScope { title = "Aligning image formats" }
+        local scope = LrProgressScope { title = LOC "$$$/Piwigo/PWExtraOptions/AligningImageFormats=Aligning image formats" }
         scope:setCancelable(true)
         for i, img in ipairs(mismatches) do
             PWStatusManager.touchBusy(busyToken)
@@ -941,13 +941,13 @@ local function checkImageFormats(service)
     PWStatusManager.releaseBusy(busyToken, service)
     if not ok then
         log:info("PWExtraOptions.checkImageFormats - error: " .. tostring(err))
-        LrDialogs.message(title, "An error stopped the alignment: " .. tostring(err), "warning")
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/ErrorStoppedAlignmentColon=An error stopped the alignment:" .. " " .. tostring(err), "warning")
     end
 
     LrDialogs.message(title,
-        (canceled and "Canceled.\n\n" or "") ..
-        "Aligned: " .. aligned .. "\nAlready consistent: " .. already .. "\nFailed: " .. failed ..
-        (failed > 0 and "\n\nReasons are in the plug-in log file." or ""),
+        (canceled and LOC "$$$/Piwigo/PWExtraOptions/Canceled=Canceled.\n\n" or "") ..
+        LOC "$$$/Piwigo/PWExtraOptions/AlignedColon=Aligned:" .. " " .. aligned .. LOC "$$$/Piwigo/PWExtraOptions/AlreadyConsistentColon=\nAlready consistent:" .. " " .. already .. LOC "$$$/Piwigo/PWExtraOptions/FailedColon=\nFailed:" .. " " .. failed ..
+        (failed > 0 and LOC "$$$/Piwigo/PWExtraOptions/ReasonsPlug=\n\nReasons are in the plug-in log file." or ""),
         failed > 0 and "warning" or "info")
     return failed == 0
 end
@@ -960,7 +960,7 @@ local function main()
 
         local allServices = PiwigoAPI.getPublishServicesForPlugin(_PLUGIN.id)
         if #allServices == 0 then
-            LrDialogs.message("No Piwigo publish services found.")
+            LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/NoPiwigoPublishServices=No Piwigo publish services found.")
             return
         end
 
@@ -991,7 +991,7 @@ local function main()
 
                 f:static_text {
                     -- No fixed width: the label follows its translation (#24)
-                    title = "Select publish service:",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/SelectPublishServiceColon=Select publish service:",
                     alignment = 'right',
                 },
 
@@ -1006,7 +1006,7 @@ local function main()
             f:spacer { height = 20 },
             f:row {
                 f:static_text {
-                    title = "Applies to selected photos/collection",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/AppliesSelectedPhotosCollection=Applies to selected photos/collection",
                     font = "<system/bold>",
                     alignment = 'left',
                     fill_horizontal = 1,
@@ -1018,15 +1018,15 @@ local function main()
             f:spacer { height = 1 },
             f:row {
                 f:push_button {
-                    title = 'Set Piwigo Album Cover',
-                    tooltip = "Sets selected image as Piwigo album cover",
+                    title = LOC "$$$/Piwigo/PiwigoAPI/SetPiwigoAlbumCover=Set Piwigo Album Cover",
+                    tooltip = LOC "$$$/Piwigo/PWExtraOptions/SetsSelectedImagePiwigo=Sets selected image as Piwigo album cover",
                     width = share 'buttonwidth',
                     action = function()
                         LrTasks.startAsyncTask(function()
                             local serviceNo = props.selectedService
                             local service = serviceItems[serviceNo] and serviceItems[serviceNo].value or nil
                             if not service then
-                                LrDialogs.message("Error", "Could not find publish service", "error")
+                                LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/Error=Error", LOC "$$$/Piwigo/PWExtraOptions/CouldFindPublishService=Could not find publish service", "error")
                                 return
                             end
                             setAlbumCoverFromSelection(service)
@@ -1034,7 +1034,7 @@ local function main()
                     end,
                 },
                 f:static_text {
-                    title = "Sets selected image as Piwigo album cover for the selected service",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/SetsSelectedImagePiwigo2=Sets selected image as Piwigo album cover for the selected service",
                     alignment = 'left',
                     width_in_chars = 58,
                 },
@@ -1043,15 +1043,15 @@ local function main()
             f:spacer { height = 1 },
             f:row {
                 f:push_button {
-                    title = 'Send Metadata to Piwigo',
-                    tooltip = "Sends metadata for selected photos to Piwigo",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/SendMetadataPiwigo=Send Metadata to Piwigo",
+                    tooltip = LOC "$$$/Piwigo/PWExtraOptions/SendsMetadataSelectedPhotos=Sends metadata for selected photos to Piwigo",
                     width = share 'buttonwidth',
                     action = function()
                         LrTasks.startAsyncTask(function()
                             local serviceNo = props.selectedService
                             local service = serviceItems[serviceNo] and serviceItems[serviceNo].value or nil
                             if not service then
-                                LrDialogs.message("Error", "Could not find publish service", "error")
+                                LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/Error=Error", LOC "$$$/Piwigo/PWExtraOptions/CouldFindPublishService=Could not find publish service", "error")
                                 return
                             end
                             sendMetadataForSelection(service)
@@ -1059,7 +1059,7 @@ local function main()
                     end,
                 },
                 f:static_text {
-                    title = "Sends metadata for selected photos in the selected service",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/SendsMetadataSelectedPhotos2=Sends metadata for selected photos in the selected service",
                     alignment = 'left',
                     width_in_chars = 58,
                 },
@@ -1068,15 +1068,15 @@ local function main()
             f:spacer { height = 1 },
             f:row {
                 f:push_button {
-                    title = 'Convert Collection to Collection Set',
-                    tooltip = "Converts selected published collection to a collection set",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/ConvertCollectionCollectionSet=Convert Collection to Collection Set",
+                    tooltip = LOC "$$$/Piwigo/PWExtraOptions/ConvertsSelectedPublishedCollection=Converts selected published collection to a collection set",
                     width = share 'buttonwidth',
                     action = function()
                         LrTasks.startAsyncTask(function()
                             local serviceNo = props.selectedService
                             local service = serviceItems[serviceNo] and serviceItems[serviceNo].value or nil
                             if not service then
-                                LrDialogs.message("Error", "Could not find publish service", "error")
+                                LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/Error=Error", LOC "$$$/Piwigo/PWExtraOptions/CouldFindPublishService=Could not find publish service", "error")
                                 return
                             end
                             convertSelectionCollectionToSet(service)
@@ -1084,7 +1084,7 @@ local function main()
                     end,
                 },
                 f:static_text {
-                    title = "Converts selected published collection to a collection set",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/ConvertsSelectedPublishedCollection=Converts selected published collection to a collection set",
                     alignment = 'left',
                     width_in_chars = 58,
                 },
@@ -1093,16 +1093,16 @@ local function main()
             f:spacer { height = 1 },
             f:row {
                 f:push_button {
-                    title = 'Resync Album with Piwigo',
-                    tooltip = "Compares the selected published collection with its Piwigo album: removes photos " ..
-                        "left on Piwigo, adds back or marks to republish photos missing from the album",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbumWithPiwigo=Resync Album with Piwigo",
+                    tooltip = LOC "$$$/Piwigo/PWExtraOptions/ComparesSelectedPublishedCollection=Compares the selected published collection with its Piwigo album: removes photos" .. " " ..
+                        LOC "$$$/Piwigo/PWExtraOptions/LeftPiwigoAddsBack=left on Piwigo, adds back or marks to republish photos missing from the album",
                     width = share 'buttonwidth',
                     action = function()
                         LrTasks.startAsyncTask(function()
                             local serviceNo = props.selectedService
                             local service = serviceItems[serviceNo] and serviceItems[serviceNo].value or nil
                             if not service then
-                                LrDialogs.message("Error", "Could not find publish service", "error")
+                                LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/Error=Error", LOC "$$$/Piwigo/PWExtraOptions/CouldFindPublishService=Could not find publish service", "error")
                                 return
                             end
                             resyncAlbumWithPiwigo(service)
@@ -1110,7 +1110,7 @@ local function main()
                     end,
                 },
                 f:static_text {
-                    title = "Fixes differences between the selected collection and its Piwigo album",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/FixesDifferencesBetweenSelected=Fixes differences between the selected collection and its Piwigo album",
                     alignment = 'left',
                     width_in_chars = 58,
                 },
@@ -1119,7 +1119,7 @@ local function main()
             f:spacer { height = 20 },
             f:row {
                 f:static_text {
-                    title = "Applies to the whole selected service",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/AppliesWholeSelectedService=Applies to the whole selected service",
                     font = "<system/bold>",
                     alignment = 'left',
                     fill_horizontal = 1,
@@ -1129,16 +1129,16 @@ local function main()
             f:spacer { height = 4 },
             f:row {
                 f:push_button {
-                    title = 'Check Image Formats on Piwigo',
-                    tooltip = "Finds photos of the selected service whose file on Piwigo kept an old extension " ..
-                        "after a format change (e.g. PNG to JPEG), and fixes them. Needs the Lightroom Companion plugin.",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/CheckImageFormatsPiwigo=Check Image Formats on Piwigo",
+                    tooltip = LOC "$$$/Piwigo/PWExtraOptions/FindsPhotosSelectedService=Finds photos of the selected service whose file on Piwigo kept an old extension" .. " " ..
+                        LOC "$$$/Piwigo/PWExtraOptions/AfterFormatChangeE=after a format change (e.g. PNG to JPEG), and fixes them. Needs the Lightroom Companion plugin.",
                     width = share 'buttonwidth',
                     action = function()
                         LrTasks.startAsyncTask(function()
                             local serviceNo = props.selectedService
                             local service = serviceItems[serviceNo] and serviceItems[serviceNo].value or nil
                             if not service then
-                                LrDialogs.message("Error", "Could not find publish service", "error")
+                                LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/Error=Error", LOC "$$$/Piwigo/PWExtraOptions/CouldFindPublishService=Could not find publish service", "error")
                                 return
                             end
                             checkImageFormats(service)
@@ -1146,7 +1146,7 @@ local function main()
                     end,
                 },
                 f:static_text {
-                    title = "Finds and fixes photos of the selected service whose file kept an old extension",
+                    title = LOC "$$$/Piwigo/PWExtraOptions/FindsFixesPhotos=Finds and fixes photos of the selected service whose file kept an old extension",
                     alignment = 'left',
                     width_in_chars = 58,
                 },
@@ -1181,9 +1181,9 @@ local function main()
         }
 
         LrDialogs.presentModalDialog {
-            title = "Piwigo Publisher Extra Options",
+            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo Publisher Extra Options",
             contents = c,
-            actionVerb = "Close",
+            actionVerb = LOC "$$$/Piwigo/PWExtraOptions/Close=Close",
             cancelVerb = "< exclude >",
         }
     end)

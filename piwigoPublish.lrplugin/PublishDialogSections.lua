@@ -35,9 +35,9 @@ function PublishDialogSections.startDialog(propertyTable)
 		propertyTable.host = nil
 		propertyTable.Connected = false
 		propertyTable.ConCheck = true
-		propertyTable.ConStatus = "Not Connected"
+		propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
 	end
-	propertyTable.ServerPluginStatus = propertyTable.ServerPluginStatus or "Server plugin: unknown"
+	propertyTable.ServerPluginStatus = propertyTable.ServerPluginStatus or LOC "$$$/Piwigo/PiwigoAPI/ServerPluginUnknown=Server plugin: unknown"
 	-- Store the last saved connection details
 	propertyTable.savedHost = propertyTable.host or ""
 	propertyTable.savedUsername = propertyTable.userName or ""
@@ -73,7 +73,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 	local share = LrView.share
 
 	return {
-		title = "Piwigo Host Settings",
+		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoHostSettings=Piwigo Host Settings",
 		bind_to_object = propertyTable,
 
 		-- TOP: icon + version block
@@ -89,7 +89,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 			},
 
 			f:static_text {
-				title = "Piwigo Host:",
+				title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoHostColon=Piwigo Host:",
 				font = "<system/bold>",
 				alignment = 'left',
 				-- Width shared by the three labels: the column follows the longest one, whatever the language (#24)
@@ -104,10 +104,10 @@ local function connectionDialog(f, propertyTable, pwInstance)
 					if sanitizedURL == url then
 						return true, url, ''
 					elseif not (sanitizedURL == nil) then
-						LrDialogs.message("Entered URL was autocorrected to " .. sanitizedURL)
+						LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/EnteredUrlAutocorrected=Entered URL was autocorrected to" .. " " .. sanitizedURL)
 						return true, sanitizedURL, ''
 					end
-					return false, url, 'Entered URL not valid.'
+					return false, url, LOC "$$$/Piwigo/PublishDialogSections/EnteredUrlValid=Entered URL not valid."
 				end,
 			},
 		},
@@ -121,7 +121,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 				width_in_chars = 7,
 			},
 			f:static_text {
-				title = "User Name:",
+				title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
 				font = "<system/bold>",
 				alignment = 'left',
 				width = share 'connectionLabelWidth',
@@ -143,7 +143,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 				width_in_chars = 7,
 			},
 			f:static_text {
-				title = "Password:",
+				title = LOC "$$$/Piwigo/PublishDialogSections/PasswordColon=Password:",
 				font = "<system/bold>",
 				alignment = 'left',
 				width = share 'connectionLabelWidth',
@@ -156,13 +156,13 @@ local function connectionDialog(f, propertyTable, pwInstance)
 			},
 			-- Placé après le dernier champ : à cliquer une fois host / user / password renseignés
 			f:push_button {
-				title = "Check Connection",
+				title = LOC "$$$/Piwigo/PublishDialogSections/CheckConnection=Check Connection",
 				enabled = bind('ConCheck', propertyTable),
 				font = "<system/bold>",
 				action = function()
 					LrTasks.startAsyncTask(function()
 						if not PiwigoAPI.login(propertyTable) then
-							LrDialogs.message("Connection NOT successful")
+							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/ConnectionNotSuccessful=Connection NOT successful")
 						else
 							PiwigoAPI.refreshServerPluginStatus(propertyTable, true)
 						end
@@ -198,30 +198,30 @@ local function prefsDialog(f, propertyTable)
 	local share = LrView.share
 
 	return {
-		title = "Piwigo Publish Service Configuration and Settings",
+		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoPublishServiceConfiguration=Piwigo Publish Service Configuration and Settings",
 		bind_to_object = propertyTable,
 		f:group_box {
-			title = "Publish Service Set Up",
+			title = LOC "$$$/Piwigo/PublishDialogSections/PublishServiceSetUp=Publish Service Set Up",
 			font = "<system/bold>",
 			fill_horizontal = 1,
 			f:spacer { height = 2 },
 			f:row {
 				f:push_button {
-					title = 'Import Albums',
+					title = LOC "$$$/Piwigo/PublishDialogSections/ImportAlbums=Import Albums",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
-					tooltip = "Click to fetch the current album structure from the Piwigo Host above. Only albums the user has permission to see will be included",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/ClickFetchCurrentAlbum=Click to fetch the current album structure from the Piwigo Host above. Only albums the user has permission to see will be included",
 					action = function(button)
 						if propertyTable.unsavedConnectionChanges then
-							LrDialogs.message("Unsaved Connection Changes",
-								"You have changed the connection details. Please click 'Save' to save the publish service.",
+							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/UnsavedConnectionChanges=Unsaved Connection Changes",
+								LOC "$$$/Piwigo/PublishDialogSections/YouChangedConnectionDetails=You have changed the connection details. Please click 'Save' to save the publish service.",
 								"info")
 							return
 						end
-						local result = LrDialogs.confirm("Import Piwigo Albums",
-							"Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting (and description, if album descriptions are synchronised) from Piwigo, and become collection sets if the album has sub-albums.",
-							"Import", "Cancel")
+						local result = LrDialogs.confirm(LOC "$$$/Piwigo/PiwigoAPI/ImportPiwigoAlbums=Import Piwigo Albums",
+							LOC "$$$/Piwigo/PublishDialogSections/YouSureYouWant=Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting (and description, if album descriptions are synchronised) from Piwigo, and become collection sets if the album has sub-albums.",
+							LOC "$$$/Piwigo/PublishDialogSections/Import=Import", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
 						if result == "ok" then
 							LrTasks.startAsyncTask(function()
 								PiwigoAPI.importAlbums(propertyTable)
@@ -231,11 +231,11 @@ local function prefsDialog(f, propertyTable)
 				},
 				-- Descriptions to the right of the buttons wrap (#25)
 				UIHelpers.wrappedText(f, {
-					title = "Import existing albums from Piwigo",
+					title = LOC "$$$/Piwigo/PublishDialogSections/ImportExistingAlbumsFrom=Import existing albums from Piwigo",
 					font = "<system>",
 					alignment = 'left',
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Click to fetch the current album structure from the Piwigo Host above. Only albums the user has permission to see will be included",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/ClickFetchCurrentAlbum=Click to fetch the current album structure from the Piwigo Host above. Only albums the user has permission to see will be included",
 				}),
 			},
 
@@ -244,16 +244,16 @@ local function prefsDialog(f, propertyTable)
 			f:spacer { height = 1 },
 			f:row {
 				f:push_button {
-					title = 'Check and Link Piwigo Structure',
+					title = LOC "$$$/Piwigo/PublishDialogSections/CheckLinkPiwigoStructure2=Check and Link Piwigo Structure",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
 					--enabled = false, -- temporary disabled
-					tooltip = "Check Piwigo album structure against local collection / set structure",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/CheckPiwigoAlbumStructure=Check Piwigo album structure against local collection / set structure",
 					action = function(button)
 						if propertyTable.unsavedConnectionChanges then
-							LrDialogs.message("Unsaved Connection Changes",
-								"You have changed the connection details. Please click 'Save' to save the publish service.",
+							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/UnsavedConnectionChanges=Unsaved Connection Changes",
+								LOC "$$$/Piwigo/PublishDialogSections/YouChangedConnectionDetails=You have changed the connection details. Please click 'Save' to save the publish service.",
 								"info")
 							return
 						end
@@ -264,27 +264,27 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				UIHelpers.wrappedText(f, {
-					title = "Piwigo structure will be checked against local collection / set structure.\nMissing albums are created and unlinked collections linked, after you confirm",
+					title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoStructureCheckedAgainst=Piwigo structure will be checked against local collection / set structure.\nMissing albums are created and unlinked collections linked, after you confirm",
 					font = "<system>",
 					alignment = 'left',
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Piwigo structure will be checked against local collection / set structure. Missing albums are created and unlinked collections linked to the album of the same name. Collections linked to an existing album are never relinked. The changes are shown for confirmation first."
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/PiwigoStructureCheckedAgainst2=Piwigo structure will be checked against local collection / set structure. Missing albums are created and unlinked collections linked to the album of the same name. Collections linked to an existing album are never relinked. The changes are shown for confirmation first."
 				}),
 			},
 
 			f:spacer { height = 1 },
 			f:row {
 				f:push_button {
-					title = 'Clone Existing Publish Service',
+					title = LOC "$$$/Piwigo/PublishDialogSections/CloneExistingPublishService2=Clone Existing Publish Service",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
 					--enabled = false, -- temporary disabled
-					tooltip = "Clone existing publish service (collections/sets and links to Piwigo)",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/CloneExistingPublishService=Clone existing publish service (collections/sets and links to Piwigo)",
 					action = function(button)
 						if propertyTable.unsavedConnectionChanges then
-							LrDialogs.message("Unsaved Connection Changes",
-								"You have changed the connection details. Please click 'Save' to save the publish service.",
+							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/UnsavedConnectionChanges=Unsaved Connection Changes",
+								LOC "$$$/Piwigo/PublishDialogSections/YouChangedConnectionDetails=You have changed the connection details. Please click 'Save' to save the publish service.",
 								"info")
 							return
 						end
@@ -294,11 +294,11 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				UIHelpers.wrappedText(f, {
-					title = "Collection/Set structure and images of selected Publish Service will be cloned to this one.",
+					title = LOC "$$$/Piwigo/PublishDialogSections/CollectionSetStructureImages=Collection/Set structure and images of selected Publish Service will be cloned to this one.",
 					font = "<system>",
 					alignment = 'left',
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Selected Collection/Set structure and images of selected Publish Service will be cloned to this one."
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/SelectedCollectionSetStructure=Selected Collection/Set structure and images of selected Publish Service will be cloned to this one."
 				}),
 			},
 
@@ -306,22 +306,22 @@ local function prefsDialog(f, propertyTable)
 
 			f:row {
 				f:push_button {
-					title = 'Create Special Collections',
+					title = LOC "$$$/Piwigo/PiwigoAPI/CreateSpecialCollections=Create Special Collections",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
 					--enabled = false, -- temporary disabled
-					tooltip = "Create special publish collections for publish collection sets, allowing images to be published to Piwigo albums with sub-albums",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/CreateSpecialPublishCollections=Create special publish collections for publish collection sets, allowing images to be published to Piwigo albums with sub-albums",
 					action = function(button)
 						if propertyTable.unsavedConnectionChanges then
-							LrDialogs.message("Unsaved Connection Changes",
-								"You have changed the connection details. Please click 'Save' to save the publish service.",
+							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/UnsavedConnectionChanges=Unsaved Connection Changes",
+								LOC "$$$/Piwigo/PublishDialogSections/YouChangedConnectionDetails=You have changed the connection details. Please click 'Save' to save the publish service.",
 								"info")
 							return
 						end
-						local result = LrDialogs.confirm("Create Special Collections",
-							"Are you sure you want to create Special Collections?\nExisting collections may be updated and missing Piwigo albums will be created.",
-							"Create", "Cancel")
+						local result = LrDialogs.confirm(LOC "$$$/Piwigo/PiwigoAPI/CreateSpecialCollections=Create Special Collections",
+							LOC "$$$/Piwigo/PublishDialogSections/YouSureYouWant3=Are you sure you want to create Special Collections?\nExisting collections may be updated and missing Piwigo albums will be created.",
+							LOC "$$$/Piwigo/PublishDialogSections/Create=Create", LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel")
 						if result == "ok" then
 							LrTasks.startAsyncTask(function()
 								PiwigoAPI.specialCollections(propertyTable)
@@ -330,28 +330,28 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				UIHelpers.wrappedText(f, {
-					title = "Create special publish collections to allow images to be published to albums with sub-albums on Piwigo",
+					title = LOC "$$$/Piwigo/PublishDialogSections/CreateSpecialPublishCollections2=Create special publish collections to allow images to be published to albums with sub-albums on Piwigo",
 					alignment = 'left',
 					font = "<system>",
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Create special collections to allow images to be published to Piwigo albums with sub-albums - which is not natively supported on LrC"
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/CreateSpecialCollectionsAllow=Create special collections to allow images to be published to Piwigo albums with sub-albums - which is not natively supported on LrC"
 				}),
 			},
 			f:spacer { height = 1 },
 
 			f:row {
 				f:push_button {
-					title = "Album Summary\n ",
+					title = LOC "$$$/Piwigo/PublishDialogSections/AlbumSummary=Album Summary\n" .. " ",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
-					tooltip = "Show a summary of all albums with photo counts (published, modified, new to publish)",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/ShowSummaryAllAlbums=Show a summary of all albums with photo counts (published, modified, new to publish)",
 					action = function(button)
 						LrTasks.startAsyncTask(function()
 							local found, service = PiwigoAPI.getPublishService(propertyTable)
 							if not found or not service then
-								LrDialogs.message("Album Summary",
-									"Could not find the publish service. Please save the connection first.")
+								LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/AlbumSummary2=Album Summary",
+									LOC "$$$/Piwigo/PublishDialogSections/CouldFindPublishService=Could not find the publish service. Please save the connection first.")
 								return
 							end
 
@@ -360,7 +360,7 @@ local function prefsDialog(f, propertyTable)
 							local totals = summary.totals
 
 							if #allNodes == 0 then
-								LrDialogs.message("Album Summary", "No albums with photos found.")
+								LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/AlbumSummary2=Album Summary", LOC "$$$/Piwigo/PublishDialogSections/NoAlbumsWithPhotos=No albums with photos found.")
 								return
 							end
 
@@ -401,8 +401,8 @@ local function prefsDialog(f, propertyTable)
 							end
 
 							-- Header
-							local headerRow = mkRow(0, "Album", "<system/bold>",
-								"Pub.", "<system/bold>", "Mod.", "<system/bold>", "New", "<system/bold>")
+							local headerRow = mkRow(0, LOC "$$$/Piwigo/PublishDialogSections/Album=Album", "<system/bold>",
+								LOC "$$$/Piwigo/PublishDialogSections/Pub=Pub.", "<system/bold>", LOC "$$$/Piwigo/PublishDialogSections/Mod=Mod.", "<system/bold>", LOC "$$$/Piwigo/PublishDialogSections/New=New", "<system/bold>")
 
 							-- Build data rows
 							local dataRows = {}
@@ -439,7 +439,7 @@ local function prefsDialog(f, propertyTable)
 
 							-- Totals row
 							local totalRow = mkRow(0,
-								"TOTAL (" .. albumCount .. " albums)", "<system/bold>",
+								LOC "$$$/Piwigo/PublishDialogSections/Total=TOTAL (" .. albumCount .. " " .. LOC "$$$/Piwigo/PublishDialogSections/Albums=albums)", "<system/bold>",
 								tostring(totals.published), "<system/bold>",
 								tostring(totals.modified), "<system/bold>",
 								tostring(totals.new), "<system/bold>"
@@ -466,7 +466,7 @@ local function prefsDialog(f, propertyTable)
 							}
 
 							LrDialogs.presentModalDialog({
-								title = "Album Summary — " .. (propertyTable.LR_publish_connectionName or ""),
+								title = LOC "$$$/Piwigo/PublishDialogSections/AlbumSummary3=Album Summary —" .. " " .. (propertyTable.LR_publish_connectionName or ""),
 								contents = scrolled,
 								actionVerb = "OK",
 								cancelVerb = "< exclude >",
@@ -475,27 +475,27 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				f:static_text {
-					title = "Show a summary of all albums with photo counts\n(published, modified, new to publish)",
+					title = LOC "$$$/Piwigo/PublishDialogSections/ShowSummaryAllAlbums2=Show a summary of all albums with photo counts\n(published, modified, new to publish)",
 					font = "<system>",
 					alignment = 'left',
-					tooltip = "Display a summary dialog listing all albums and their photo status counts"
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/DisplaySummaryDialogListing=Display a summary dialog listing all albums and their photo status counts"
 				},
 			},
 			f:spacer { height = 1 },
 
 			f:row {
 				f:push_button {
-					title = "Server Info\n ",
+					title = LOC "$$$/Piwigo/PublishDialogSections/ServerInfo=Server Info\n" .. " ",
 					font = "<system>",
 					width = share 'buttonwidth',
 					enabled = bind('Connected', propertyTable),
-					tooltip = "Show server capabilities and video support status",
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/ShowServerCapabilitiesVideo=Show server capabilities and video support status",
 					action = function(button)
 						LrTasks.startAsyncTask(function()
 							local videoSupport = PiwigoAPI.getServerVideoSupport(propertyTable)
 							if not videoSupport.status then
-								LrDialogs.message("Server Info",
-									"Could not retrieve server information. Check your connection.")
+								LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/ServerInfo2=Server Info",
+									LOC "$$$/Piwigo/PublishDialogSections/CouldRetrieveServerInformation=Could not retrieve server information. Check your connection.")
 								return
 							end
 
@@ -530,16 +530,16 @@ local function prefsDialog(f, propertyTable)
 							local videoFont = "<system>"
 							if videoSupport.videoJsActive then
 								local name = videoSupport.videoJsName or "VideoJS"
-								videoStatus = name .. " — Active"
+								videoStatus = name .. " " .. LOC "$$$/Piwigo/PublishDialogSections/Active=— Active"
 							elseif videoSupport.builtinPlayer then
 								-- lightroom_companion >= #233 plays videos itself; VideoJS is optional
-								videoStatus = "Built-in (Lightroom Companion)"
+								videoStatus = LOC "$$$/Piwigo/PublishDialogSections/BuiltLightroomCompanion=Built-in (Lightroom Companion)"
 							elseif videoSupport.videoJsInstalled then
 								local name = videoSupport.videoJsName or "VideoJS"
-								videoStatus = name .. " — INACTIVE"
+								videoStatus = name .. " " .. LOC "$$$/Piwigo/PublishDialogSections/Inactive=— INACTIVE"
 								videoFont = "<system/bold>"
 							else
-								videoStatus = "Not installed"
+								videoStatus = LOC "$$$/Piwigo/PublishDialogSections/Installed=Not installed"
 								videoFont = "<system/bold>"
 							end
 
@@ -560,23 +560,23 @@ local function prefsDialog(f, propertyTable)
 							local rows = {}
 
 							-- ===== Piwigo Gallery =====
-							table.insert(rows, mkSectionHeader("Piwigo Gallery"))
+							table.insert(rows, mkSectionHeader(LOC "$$$/Piwigo/PublishDialogSections/PiwigoGallery=Piwigo Gallery"))
 							table.insert(rows, dlgF:separator { fill_horizontal = 1 })
-							table.insert(rows, mkInfoRow("Version:", videoSupport.piwigoVersion))
-							table.insert(rows, mkInfoRow("Photos:", infos.nb_elements or "N/A"))
-							table.insert(rows, mkInfoRow("Albums:", infos.nb_categories or "N/A"))
-							table.insert(rows, mkInfoRow("Tags:", infos.nb_tags or "N/A"))
-							table.insert(rows, mkInfoRow("Users:", infos.nb_users or "N/A"))
-							table.insert(rows, mkInfoRow("Comments:", infos.nb_comments or "N/A"))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/VersionColon=Version:", videoSupport.piwigoVersion))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/PhotosColon=Photos:", infos.nb_elements or "N/A"))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/AlbumsColon=Albums:", infos.nb_categories or "N/A"))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/TagsColon=Tags:", infos.nb_tags or "N/A"))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/UsersColon=Users:", infos.nb_users or "N/A"))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/CommentsColon=Comments:", infos.nb_comments or "N/A"))
 
 							if cfg and cfg.piwigo then
 								local allTypes = cfg.piwigo.upload_form_all_types
-								table.insert(rows, mkInfoRow("All file types upload:",
-									allTypes and "Enabled" or "Disabled",
+								table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/AllFileTypesUploadColon=All file types upload:",
+									allTypes and LOC "$$$/Piwigo/PublishDialogSections/Enabled=Enabled" or LOC "$$$/Piwigo/PublishDialogSections/Disabled=Disabled",
 									statusFont(allTypes)))
 								if cfg.piwigo.file_ext then
 									local exts = table.concat(cfg.piwigo.file_ext, ", ")
-									table.insert(rows, mkInfoRow("Allowed extensions:", exts))
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/AllowedExtensionsColon=Allowed extensions:", exts))
 								end
 							end
 
@@ -584,16 +584,16 @@ local function prefsDialog(f, propertyTable)
 
 							-- ===== Server & PHP =====
 							if cfg then
-								table.insert(rows, mkSectionHeader("Server && PHP"))
+								table.insert(rows, mkSectionHeader(LOC "$$$/Piwigo/PublishDialogSections/ServerPhp=Server && PHP"))
 								table.insert(rows, dlgF:separator { fill_horizontal = 1 })
 
 								if cfg.server then
 									table.insert(rows, mkInfoRow("OS:", cfg.server.os or "N/A"))
-									table.insert(rows, mkInfoRow("Web Server:", cfg.server.software or "N/A"))
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/WebServerColon=Web Server:", cfg.server.software or "N/A"))
 								end
 
 								if cfg.php then
-									table.insert(rows, mkInfoRow("PHP Version:", cfg.php.version or "N/A"))
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/PhpVersionColon=PHP Version:", cfg.php.version or "N/A"))
 									table.insert(rows,
 										mkInfoRow("upload_max_filesize:", cfg.php.upload_max_filesize or "N/A"))
 									table.insert(rows, mkInfoRow("post_max_size:", cfg.php.post_max_size or "N/A"))
@@ -605,41 +605,41 @@ local function prefsDialog(f, propertyTable)
 								table.insert(rows, dlgF:spacer { height = 6 })
 
 								-- ===== Graphics =====
-								table.insert(rows, mkSectionHeader("Graphics Libraries"))
+								table.insert(rows, mkSectionHeader(LOC "$$$/Piwigo/PublishDialogSections/GraphicsLibraries=Graphics Libraries"))
 								table.insert(rows, dlgF:separator { fill_horizontal = 1 })
 
 								if cfg.graphics then
 									if cfg.graphics.gd and type(cfg.graphics.gd) == "table" then
-										table.insert(rows, mkInfoRow("GD:", cfg.graphics.gd.version or "Installed"))
+										table.insert(rows, mkInfoRow("GD:", cfg.graphics.gd.version or LOC "$$$/Piwigo/PublishDialogSections/Installed2=Installed"))
 									else
-										table.insert(rows, mkInfoRow("GD:", "Not available", "<system/bold>"))
+										table.insert(rows, mkInfoRow("GD:", LOC "$$$/Piwigo/PublishDialogSections/Available=Not available", "<system/bold>"))
 									end
 									if cfg.graphics.imagick and type(cfg.graphics.imagick) == "table" then
 										table.insert(rows,
-											mkInfoRow("ImageMagick:", cfg.graphics.imagick.version or "Installed"))
+											mkInfoRow("ImageMagick:", cfg.graphics.imagick.version or LOC "$$$/Piwigo/PublishDialogSections/Installed2=Installed"))
 									else
-										table.insert(rows, mkInfoRow("ImageMagick:", "Not available"))
+										table.insert(rows, mkInfoRow("ImageMagick:", LOC "$$$/Piwigo/PublishDialogSections/Available=Not available"))
 									end
 								end
 
 								table.insert(rows, dlgF:spacer { height = 6 })
 
 								-- ===== Video Tools =====
-								table.insert(rows, mkSectionHeader("Video && Media Tools"))
+								table.insert(rows, mkSectionHeader(LOC "$$$/Piwigo/PublishDialogSections/VideoMediaTools=Video && Media Tools"))
 								table.insert(rows, dlgF:separator { fill_horizontal = 1 })
 							end
 
-							table.insert(rows, mkInfoRow("Video player:", videoStatus, videoFont))
+							table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/VideoPlayerColon=Video player:", videoStatus, videoFont))
 
 							if cfg then
 								-- exec() status
 								if cfg.php and cfg.php.exec_available ~= nil then
 									if not cfg.php.exec_available then
-										table.insert(rows, mkInfoRow("exec():", "DISABLED", "<system/bold>"))
+										table.insert(rows, mkInfoRow("exec():", LOC "$$$/Piwigo/PublishDialogSections/Disabled2=DISABLED", "<system/bold>"))
 										table.insert(rows, dlgF:row {
 											dlgF:static_text { title = "", width = colLabel },
 											dlgF:static_text {
-												title = "CLI tools (FFmpeg, ExifTool) cannot be detected.\nContact your hosting provider.",
+												title = LOC "$$$/Piwigo/PublishDialogSections/CliToolsFfmpegExiftool=CLI tools (FFmpeg, ExifTool) cannot be detected.\nContact your hosting provider.",
 												font = "<system>", width = colValue, height_in_lines = 2,
 											},
 										})
@@ -648,37 +648,37 @@ local function prefsDialog(f, propertyTable)
 
 								if cfg.ffmpeg then
 									local ffNotice = cfg.ffmpeg.notice
-									local ffVer = cfg.ffmpeg.installed and (cfg.ffmpeg.version or "Installed")
-										or (ffNotice or "Not found")
+									local ffVer = cfg.ffmpeg.installed and (cfg.ffmpeg.version or LOC "$$$/Piwigo/PublishDialogSections/Installed2=Installed")
+										or (ffNotice or LOC "$$$/Piwigo/PublishDialogSections/Found=Not found")
 									table.insert(rows, mkInfoRow("FFmpeg:",
 										ffVer, statusFont(cfg.ffmpeg.installed)))
 									if not cfg.ffmpeg.installed and not cfg.ffmpeg.notice then
 										table.insert(rows, dlgF:row {
 											dlgF:static_text { title = "", width = colLabel },
 											dlgF:static_text {
-												title = "Without FFmpeg, videos will upload but Piwigo\nwill not generate a custom thumbnail for them.",
+												title = LOC "$$$/Piwigo/PublishDialogSections/WithoutFfmpegVideosUpload=Without FFmpeg, videos will upload but Piwigo\nwill not generate a custom thumbnail for them.",
 												font = "<system>", width = colValue, height_in_lines = 2,
 											},
 										})
 									end
 								end
 								if cfg.ffprobe then
-									local fpVer = cfg.ffprobe.installed and (cfg.ffprobe.version or "Available")
-										or "Not found"
+									local fpVer = cfg.ffprobe.installed and (cfg.ffprobe.version or LOC "$$$/Piwigo/PublishDialogSections/Available2=Available")
+										or LOC "$$$/Piwigo/PublishDialogSections/Found=Not found"
 									table.insert(rows, mkInfoRow("FFprobe:",
 										fpVer, statusFont(cfg.ffprobe.installed)))
 								end
 
 								if cfg.exiftool then
 									local etVer = cfg.exiftool.installed and ("v" .. (cfg.exiftool.version or "?"))
-										or (cfg.exiftool.notice or "Not found")
+										or (cfg.exiftool.notice or LOC "$$$/Piwigo/PublishDialogSections/Found=Not found")
 									table.insert(rows, mkInfoRow("ExifTool:",
 										etVer, statusFont(cfg.exiftool.installed)))
 								end
 
 								if cfg.mediainfo then
-									local miVer = cfg.mediainfo.installed and (cfg.mediainfo.version or "Installed")
-										or (cfg.mediainfo.notice or "Not found")
+									local miVer = cfg.mediainfo.installed and (cfg.mediainfo.version or LOC "$$$/Piwigo/PublishDialogSections/Installed2=Installed")
+										or (cfg.mediainfo.notice or LOC "$$$/Piwigo/PublishDialogSections/Found=Not found")
 									table.insert(rows, mkInfoRow("MediaInfo:",
 										miVer, statusFont(cfg.mediainfo.installed)))
 								end
@@ -686,34 +686,34 @@ local function prefsDialog(f, propertyTable)
 								table.insert(rows, dlgF:spacer { height = 6 })
 
 								-- ===== Video Readiness =====
-								table.insert(rows, mkSectionHeader("Video Upload Readiness"))
+								table.insert(rows, mkSectionHeader(LOC "$$$/Piwigo/PublishDialogSections/VideoUploadReadiness=Video Upload Readiness"))
 								table.insert(rows, dlgF:separator { fill_horizontal = 1 })
 
 								if cfg.piwigo then
 									local videoReady = cfg.piwigo.video_ready
-									table.insert(rows, mkInfoRow("Video upload:",
-										videoReady and "Ready" or "NOT CONFIGURED",
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/VideoUploadColon=Video upload:",
+										videoReady and LOC "$$$/Piwigo/PublishDialogSections/Ready=Ready" or LOC "$$$/Piwigo/PublishDialogSections/NotConfigured=NOT CONFIGURED",
 										statusFont(videoReady)))
 
 									local allTypes = cfg.piwigo.upload_form_all_types
-									table.insert(rows, mkInfoRow("All file types:",
-										allTypes and "Enabled" or "Disabled",
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/AllFileTypesColon=All file types:",
+										allTypes and LOC "$$$/Piwigo/PublishDialogSections/Enabled=Enabled" or LOC "$$$/Piwigo/PublishDialogSections/Disabled=Disabled",
 										statusFont(allTypes)))
 
 									if cfg.piwigo.video_ext_configured then
 										local vExts = cfg.piwigo.video_ext_configured
 										if type(vExts) == "table" and #vExts > 0 then
-											table.insert(rows, mkInfoRow("Video extensions:",
+											table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/VideoExtensionsColon=Video extensions:",
 												table.concat(vExts, ", ")))
 										else
-											table.insert(rows, mkInfoRow("Video extensions:",
-												"None configured", "<system/bold>"))
+											table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/VideoExtensionsColon=Video extensions:",
+												LOC "$$$/Piwigo/PublishDialogSections/NoneConfigured=None configured", "<system/bold>"))
 										end
 									end
 
 									local writable = cfg.piwigo.local_config_writable
-									table.insert(rows, mkInfoRow("Config writable:",
-										writable and "Yes" or "No (read-only)",
+									table.insert(rows, mkInfoRow(LOC "$$$/Piwigo/PublishDialogSections/ConfigWritableColon=Config writable:",
+										writable and "Yes" or LOC "$$$/Piwigo/PublishDialogSections/NoReadOnly=No (read-only)",
 										statusFont(writable)))
 
 									-- Enable Video button if not ready: a Pro method of the Companion
@@ -722,22 +722,22 @@ local function prefsDialog(f, propertyTable)
 										table.insert(rows, dlgF:row {
 											dlgF:static_text { title = "", width = colLabel },
 											dlgF:push_button {
-												title = "Enable Video Support",
+												title = LOC "$$$/Piwigo/PublishDialogSections/EnableVideoSupport=Enable Video Support",
 												width = 200,
 												action = function()
 													LrTasks.startAsyncTask(function()
 														local result = PiwigoAPI.enableVideoSupport(propertyTable)
 														if result.status == "ok" then
-															LrDialogs.message("Video Support Enabled",
-																result.message or "Video support has been configured.",
+															LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/VideoSupportEnabled=Video Support Enabled",
+																result.message or LOC "$$$/Piwigo/PublishDialogSections/VideoSupportConfigured=Video support has been configured.",
 																"info")
 														elseif result.status == "already_configured" then
-															LrDialogs.message("Video Support",
-																result.message or "Already configured.",
+															LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/VideoSupport=Video Support",
+																result.message or LOC "$$$/Piwigo/PublishDialogSections/AlreadyConfigured=Already configured.",
 																"info")
 														else
-															LrDialogs.message("Video Support Error",
-																result.message or "Failed to enable video support.",
+															LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/VideoSupportError=Video Support Error",
+																result.message or LOC "$$$/Piwigo/PublishDialogSections/FailedEnableVideoSupport=Failed to enable video support.",
 																"critical")
 														end
 													end)
@@ -781,7 +781,7 @@ local function prefsDialog(f, propertyTable)
 							}
 
 							LrDialogs.presentModalDialog({
-								title = "Server Info — " .. (propertyTable.host or ""),
+								title = LOC "$$$/Piwigo/PublishDialogSections/ServerInfo3=Server Info —" .. " " .. (propertyTable.host or ""),
 								contents = scrolled,
 								actionVerb = "OK",
 								cancelVerb = "< exclude >",
@@ -790,10 +790,10 @@ local function prefsDialog(f, propertyTable)
 					end,
 				},
 				f:static_text {
-					title = "Show server capabilities and video support status",
+					title = LOC "$$$/Piwigo/PublishDialogSections/ShowServerCapabilitiesVideo=Show server capabilities and video support status",
 					font = "<system>",
 					alignment = 'left',
-					tooltip = "Display server information including Piwigo version, statistics, and video plugin status"
+					tooltip = LOC "$$$/Piwigo/PublishDialogSections/DisplayServerInformationIncluding=Display server information including Piwigo version, statistics, and video plugin status"
 				},
 			},
 			f:spacer { height = 1 },
@@ -828,7 +828,7 @@ function PublishDialogSections.sectionsForTopOfDialog(f, propertyTable)
 	if utils.nilOrEmpty(propertyTable.host) or utils.nilOrEmpty(propertyTable.userName) or utils.nilOrEmpty(propertyTable.userPW) then
 		propertyTable.Connected = false
 		propertyTable.ConCheck = true
-		propertyTable.ConStatus = "Not Connected"
+		propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
 	else
 
 	end
@@ -840,11 +840,11 @@ end
 function PublishDialogSections.viewForCollectionSettings(f, propertyTable, info)
 	return {
 
-		title = "Piwigo Service View for Collection Settings",
+		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoServiceViewCollection=Piwigo Service View for Collection Settings",
 		bind_to_object = propertyTable,
 		f:row {
 			f:static_text {
-				title = "For entire Piwigo Publish Service",
+				title = LOC "$$$/Piwigo/PublishDialogSections/EntirePiwigoPublishService=For entire Piwigo Publish Service",
 				alignment = 'left',
 				fill_horizontal = 1,
 			},
