@@ -31,7 +31,7 @@ PluginInfoDialogSections = {}
 -- *************************************************
 -- CONSTANTS
 -- *************************************************
-local GITHUB_URL = "https://github.com/Gotcha26/PiwigoPublish-lrc-plugin"
+local GITHUB_URL = "https://github.com/Gotcha26/Piwigo-LRC-Publish-Service"
 
 -- The Plug-in Manager does not grow with its content: long texts get a fixed width (pixels)
 -- + height_in_lines = -1 so they wrap instead of being clipped (#25)

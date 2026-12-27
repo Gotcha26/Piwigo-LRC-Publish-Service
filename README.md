@@ -8,7 +8,7 @@ A Lightroom Classic Publish Service that publishes your photos and videos to a [
 
 ## About this fork
 
-This is an independent fork of [Piwigo/PiwigoPublish-lrc-plugin](https://github.com/Piwigo/PiwigoPublish-lrc-plugin), created by Fiona Boston. It diverged in October 2026, starting from upstream version `20260920.36`. It has its own releases, version numbers and issue tracker: please report problems with this fork [here](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/issues), not to the original project.
+This is an independent fork of [Piwigo/PiwigoPublish-lrc-plugin](https://github.com/Piwigo/PiwigoPublish-lrc-plugin), created by Fiona Boston. It diverged in October 2026, starting from upstream version `20260920.36`. It has its own releases, version numbers and issue tracker: please report problems with this fork [here](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/issues), not to the original project.
 
 On top of the original plugin, it adds:
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Installation
 
-1. Download `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` from the [latest release](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases/latest) and unzip it. Do **not** use the "Source code" archives: they are development copies, with update checks disabled.
+1. Download `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` from the [latest release](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases/latest) and unzip it. Do **not** use the "Source code" archives: they are development copies, with update checks disabled.
 2. Quit Lightroom Classic.
 3. **Coming from the original plugin or an earlier version?** Replace your `piwigoPublish.lrplugin` folder with the new one. Your publish services are kept.
 4. **First installation?** Start Lightroom, open *File > Plug-in Manager*, click **Add** and select the `piwigoPublish.lrplugin` folder.
@@ -38,7 +38,7 @@ You need a Piwigo gallery and a **webmaster** account on it.
 
 ## Documentation
 
-The basics (connecting to your gallery, publishing, managing albums) are covered by the [wiki of the original project](https://github.com/Piwigo/PiwigoPublish-lrc-plugin/wiki). It describes the original plugin, so where this fork behaves differently, this page and the [release notes](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases) take precedence.
+The basics (connecting to your gallery, publishing, managing albums) are covered by the [wiki of the original project](https://github.com/Piwigo/PiwigoPublish-lrc-plugin/wiki). It describes the original plugin, so where this fork behaves differently, this page and the [release notes](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases) take precedence.
 
 ### Server plugins
 
@@ -124,8 +124,8 @@ You should have received a copy of the GNU General Public License along with thi
 ##### Quick links:
 | Resource | Link |
 |---|---|
-| Project | https://github.com/Gotcha26/PiwigoPublish-lrc-plugin |
-| Releases | https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases |
+| Project | https://github.com/Gotcha26/Piwigo-LRC-Publish-Service |
+| Releases | https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases |
 | Original project | https://github.com/Piwigo/PiwigoPublish-lrc-plugin |
 | Lightroom Companion | https://fr.piwigo.org/ext/index.php?eid=1088 |
 | Author | Gotcha (Julien Moreau) — https://julien-moreau.fr |
