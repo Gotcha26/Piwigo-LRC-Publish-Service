@@ -32,7 +32,8 @@ return {
     LrShutdownApp = "PluginShutdown.lua",
 
 	LrExportServiceProvider = {
-		title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
+		-- #65: short name shown in the Publish Services panel, followed by the gallery name
+		title = LOC "$$$/Piwigo/Info/ServiceTitle=Piwigo",
 		file = "PublishServiceProvider.lua",
 	},
 

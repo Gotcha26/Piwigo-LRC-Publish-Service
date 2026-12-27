@@ -37,6 +37,7 @@
 
 -- Info
 "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service"
+"$$$/Piwigo/Info/ServiceTitle=Piwigo"
 "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo-LRC-Publish-Service Extra Options"
 "$$$/Piwigo/Info/Status=Status"
 "$$$/Piwigo/Info/Token=Token"
