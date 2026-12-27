@@ -436,7 +436,7 @@
 "$$$/Piwigo/PluginInfoDialogSections/LoggingOff=Logging off"
 "$$$/Piwigo/PluginInfoDialogSections/LoggingToConsole=Log to the Lightroom console"
 "$$$/Piwigo/PluginInfoDialogSections/LoggingToFile=Log to a file (recommended for support)"
-"$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n"
+"$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,"
 "$$$/Piwigo/PluginInfoDialogSections/OpenLogFile=Open log file"
 "$$$/Piwigo/PluginInfoDialogSections/PiwigoPublisherPluginVersion=Piwigo-LRC-Publish-Service  •  Version"
 "$$$/Piwigo/PluginInfoDialogSections/PlugInfo=Plug-in Info"

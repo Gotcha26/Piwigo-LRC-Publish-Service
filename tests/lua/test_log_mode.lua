@@ -55,5 +55,18 @@ for _, case in ipairs({
     check(mode .. " / logger after close", state, target)
 end
 
+-- "extra information for failed uploads": the box is remembered
+for _, ticked in ipairs({ true, false }) do
+    _G.prefs = { debugEnabled = true, debugToFile = true }
+    local props = {}
+    PluginInfoDialogSections.startDialog(props)
+    props.debugFailedUpload = ticked
+    PluginInfoDialogSections.endDialog(props)
+    check("failed upload box " .. tostring(ticked) .. " / stored", prefs.debugFailedUpload, ticked)
+    local reopened = {}
+    PluginInfoDialogSections.startDialog(reopened)
+    check("failed upload box " .. tostring(ticked) .. " / shown again", reopened.debugFailedUpload, ticked)
+end
+
 if failures > 0 then os.exit(1) end
 print("test_log_mode: OK")

@@ -868,15 +868,18 @@ function PublishTaskImageProcessing.processRenderedPhotos(functionContext, expor
                     log:info("Upload failed - filePath" .. filePath)
                     log:info("Upload failed - extended debug info" .. utils.serialiseForLog(failureDebugInfo))
 
-                    local savedImagePath, savedDebugPath, saveErr = saveFailedRenderArtifacts(filePath, sourcePhotoName,
-                        failureDebugInfo)
-                    if savedImagePath and propertyTable.debugFailedUpload then
-                        log:warn("Upload failed - saved rendered file copy to: " .. tostring(savedImagePath))
-                        if savedDebugPath then
-                            log:warn("Upload failed - saved debug context to: " .. tostring(savedDebugPath))
+                    -- the copy on the desktop is made only when asked for in the Plug-in Manager
+                    if prefs.debugEnabled and prefs.debugFailedUpload then
+                        local savedImagePath, savedDebugPath, saveErr = saveFailedRenderArtifacts(filePath,
+                            sourcePhotoName, failureDebugInfo)
+                        if savedImagePath then
+                            log:warn("Upload failed - saved rendered file copy to: " .. tostring(savedImagePath))
+                            if savedDebugPath then
+                                log:warn("Upload failed - saved debug context to: " .. tostring(savedDebugPath))
+                            end
+                        else
+                            log:warn("Upload failed - unable to save render artifact: " .. tostring(saveErr))
                         end
-                    else
-                        log:warn("Upload failed - unable to save render artifact: " .. tostring(saveErr))
                     end
 
                     rendition:uploadFailed(callStatus.message or LOC "$$$/Piwigo/PublishTaskImageProcessing/UploadFailed=Upload failed")
