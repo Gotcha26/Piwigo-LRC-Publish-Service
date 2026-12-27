@@ -220,7 +220,7 @@ local function prefsDialog(f, propertyTable)
 							return
 						end
 						local result = LrDialogs.confirm("Import Piwigo Albums",
-							"Are you sure you want to import the album structure from Piwigo?\nExisting collections will be unaffected.",
+							"Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting and description from Piwigo, and become collection sets if the album has sub-albums.",
 							"Import", "Cancel")
 						if result == "ok" then
 							LrTasks.startAsyncTask(function()
@@ -257,22 +257,18 @@ local function prefsDialog(f, propertyTable)
 								"info")
 							return
 						end
-						local result = LrDialogs.confirm("Check / link Piwigo Structure",
-							"Are you sure you want to check / link Piwigo Structure?\nExisting collections will be unaffected.",
-							"Check", "Cancel")
-						if result == "ok" then
-							LrTasks.startAsyncTask(function()
-								PiwigoAPI.validatePiwigoStructure(propertyTable)
-							end)
-						end
+						-- shows the changes and asks before making any (#57)
+						LrTasks.startAsyncTask(function()
+							PiwigoAPI.validatePiwigoStructure(propertyTable)
+						end)
 					end,
 				},
 				UIHelpers.wrappedText(f, {
-					title = "Piwigo structure will be checked against local collection / set structure.\nMissing Piwigo albums will be created and links checked / updated",
+					title = "Piwigo structure will be checked against local collection / set structure.\nMissing albums are created and unlinked collections linked, after you confirm",
 					font = "<system>",
 					alignment = 'left',
 					width = UIHelpers.SIDE_TEXT_WIDTH,
-					tooltip = "Piwigo structure will be checked against local collection / set structure. Missing Piwigo albums will be created and links checked / updated"
+					tooltip = "Piwigo structure will be checked against local collection / set structure. Missing albums are created and unlinked collections linked to the album of the same name. Collections linked to an existing album are never relinked. The changes are shown for confirmation first."
 				}),
 			},
 

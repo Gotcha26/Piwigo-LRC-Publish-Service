@@ -336,7 +336,8 @@ local function populateCollections(stdColls, smartColls, publishService, propert
             LrDialogs.message("Clone completed",
                 "Clone Complete. Check and Link Piwigo Structure will now be run", "info")
             --LrTasks.startAsyncTask(function()
-                PiwigoAPI.validatePiwigoStructure(propertyTable)
+                -- the cloned remote ids belong to the other server: match by name only (#57)
+                PiwigoAPI.validatePiwigoStructure(propertyTable, { relinkByPath = true })
             --end)
         end
     end
