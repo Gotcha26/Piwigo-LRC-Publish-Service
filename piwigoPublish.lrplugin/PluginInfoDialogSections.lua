@@ -417,6 +417,7 @@ end
 function PluginInfoDialogSections.endDialog(propertyTable)
     prefs.debugEnabled = propertyTable.logMode ~= "off"
     prefs.debugToFile = propertyTable.logMode == "file"
+    prefs.debugFailedUpload = propertyTable.debugFailedUpload
     prefs.checkUpdatesOnStartup = propertyTable.checkUpdatesOnStartup
 
     applyLogPrefs()
