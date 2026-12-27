@@ -39,7 +39,7 @@ local GITHUB_URL = "https://github.com/Gotcha26/PiwigoPublish-lrc-plugin"
 -- widens and right-aligned buttons are clipped
 local TEXT_WIDTH = 520       -- text spanning a whole group box
 local RADIO_TEXT_WIDTH = 360 -- radio button label followed by a push button on the same row
-local CREDIT_TEXT_WIDTH = 170 -- tagline under the original author's name
+local CREDIT_TEXT_WIDTH = 300 -- left column of the header ("Made in England...")
 
 -- *************************************************
 -- HELPER FUNCTIONS
@@ -180,6 +180,18 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                         },
                     },
 
+                    f:row {
+                        f:static_text {
+                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n" ..
+                                LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
+                            font = "<system/small>",
+                            text_color = LrColor(0.5, 0.5, 0.5),
+                            alignment = 'center',
+                            width = CREDIT_TEXT_WIDTH,
+                            height_in_lines = -1,
+                        },
+                    },
+
                 },
 
                 -- Right column: credits (no outer border — plain column)
@@ -215,17 +227,6 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                                 action = function()
                                     LrHttp.openUrlInBrowser("https://gallery.coastwisesomerset.org.uk/")
                                 end,
-                            },
-                            f:row {
-                                f:static_text {
-                                    title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n" ..
-                                        LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
-                                    font = "<system/small>",
-                                    text_color = LrColor(0.5, 0.5, 0.5),
-                                    alignment = 'left',
-                                    width = CREDIT_TEXT_WIDTH,
-                                    height_in_lines = -1,
-                                },
                             },
                         },
                     },
