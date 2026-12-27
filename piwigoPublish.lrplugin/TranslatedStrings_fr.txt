@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Plugin Localization - FR
--- Generated: 2026-12-27 20:03:13
--- Total keys: 839
+-- Generated: 2026-12-27 21:15:58
+-- Total keys: 829
 -- Source: SYNC
 -- =============================================================================
 
@@ -261,7 +261,6 @@
 "$$$/Piwigo/PiwigoAPI/ImageRemovedFromCategory=Image retirée de la catégorie et supprimée (elle était orpheline)"
 "$$$/Piwigo/PiwigoAPI/ImportAlbums=Importer les albums"
 "$$$/Piwigo/PiwigoAPI/ImportPiwigoAlbums=Importer les albums Piwigo"
--- [NEW] À traduire
 "$$$/Piwigo/PiwigoAPI/Listformatmismatches=listFormatMismatches"
 "$$$/Piwigo/PiwigoAPI/LogPiwigoSuccessfulBut=Connexion à Piwigo réussie mais l'utilisateur n'a pas le statut Webmaster"
 "$$$/Piwigo/PiwigoAPI/NetworkError=Erreur réseau"
@@ -293,7 +292,6 @@
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcheckcommentsCannotConnect=PiwigoAPI.pwCheckComments - impossible de se connecter à Piwigo"
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcheckcommentsUserNeeds=PiwigoAPI.pwCheckComments - l'utilisateur a besoin du rôle webmaster"
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwconnectCannotGet=PiwigoAPI.pwConnect - impossible d'obtenir la liste des tags depuis Piwigo"
--- [NEW] À traduire
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwimagessetrank=PiwigoAPI.pwImagesSetRank"
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwimagessetrankCannotConnect=PiwigoAPI.pwImagesSetRank - impossible de se connecter à Piwigo"
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwimagessetrankMissingCategoryid=PiwigoAPI.pwImagesSetRank - categoryId manquant ou séquence vide"
@@ -405,7 +403,6 @@
 "$$$/Piwigo/PiwigoAPI/PhpErrors=des erreurs PHP.\n\n"
 "$$$/Piwigo/PiwigoAPI/PiwigoColon=(Piwigo :"
 "$$$/Piwigo/PiwigoAPI/PiwigoServerPrintsWarnings=Le serveur Piwigo insère des avertissements dans ses réponses API"
--- [NEW] À traduire
 "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriessetinfo=PiwigoAPI.pwCategoriesSetinfo"
 "$$$/Piwigo/PiwigoAPI/ProblemServer=Le problème vient du serveur (un plugin Piwigo, un thème ou la version de PHP utilisée) et"
 "$$$/Piwigo/PiwigoAPI/ServerColon=Serveur :"
@@ -418,6 +415,7 @@
 "$$$/Piwigo/PiwigoAPI/UpdateAlbums=pour mettre à jour des albums"
 "$$$/Piwigo/PiwigoAPI/UpdatePiwigoAlbumVisibility=Mettre à jour la visibilité de l'album Piwigo"
 "$$$/Piwigo/PiwigoAPI/WorthFixingThereInstance=mérite d'être corrigé là-bas, par exemple en mettant à jour l'extension défectueuse ou en désactivant l'affichage"
+"$$$/Piwigo/PiwigoAPI/Is=est"
 
 -- PluginInfoDialogSections
 "$$$/Piwigo/PluginInfoDialogSections/CannotUndone=Cette action est irréversible."
@@ -792,39 +790,28 @@
 -- vtk_core
 "$$$/Piwigo/vtk_core/CheckPluginLogDetails=\n\nConsultez le journal du plugin pour plus de détails."
 "$$$/Piwigo/vtk_core/EnableIncludeVideoFiles=Activez 'Inclure les fichiers vidéo' dans la section Vidéo pour publier des vidéos.\n\n"
-"$$$/Piwigo/vtk_core/FollowingVideoSExceed=La ou les vidéos suivantes dépassent la limite d'envoi du serveur ("
 "$$$/Piwigo/vtk_core/HdrVideosTranscoded=Les vidéos HDR seront transcodées en SDR — cela peut prendre plusieurs minutes par vidéo.\n\n"
 "$$$/Piwigo/vtk_core/IssuesDetectedYourPiwigoColon=Problèmes détectés sur votre serveur Piwigo :\n\n"
 "$$$/Piwigo/vtk_core/LightroomAppearFrozenDuring=Lightroom peut sembler figé pendant le traitement. Veuillez patienter."
-"$$$/Piwigo/vtk_core/MbColon=Mo) :\n\n"
 "$$$/Piwigo/vtk_core/NoPhotosPublish=Aucune photo à publier dans ce lot."
 "$$$/Piwigo/vtk_core/OriginalFileNotFoundColon=Fichier d'origine introuvable :"
-"$$$/Piwigo/vtk_core/TheseVideosSkippedOther=\n\nCes vidéos seront ignorées. Les autres fichiers seront tout de même publiés."
 "$$$/Piwigo/vtk_core/VideoInclusionDisabled=L'inclusion des vidéos est désactivée dans les paramètres de ce service de publication.\n\n"
 "$$$/Piwigo/vtk_core/VideoPublishingDisabled=Publication vidéo désactivée"
 "$$$/Piwigo/vtk_core/VideoPublishingErrors=Erreurs de publication vidéo"
 "$$$/Piwigo/vtk_core/VideoS=vidéo(s).\n\n"
 "$$$/Piwigo/vtk_core/VideoSupportWarning=Avertissement de prise en charge vidéo"
-"$$$/Piwigo/vtk_core/VideoTooLarge=Vidéo trop volumineuse"
 "$$$/Piwigo/vtk_core/VideoToolkitAboutProcess=Video Toolkit va traiter"
 "$$$/Piwigo/vtk_core/VideoToolkitError=Erreur de Video Toolkit"
 "$$$/Piwigo/vtk_core/VideoToolkitFailedCheck=Échec de Video Toolkit.\n\nConsultez le journal du plugin pour plus de détails.\n\nLes vidéos seront ignorées."
 "$$$/Piwigo/vtk_core/VideoToolkitProcessing=Video Toolkit — Traitement"
 "$$$/Piwigo/vtk_core/VideoUploadBlocked=Envoi vidéo bloqué"
 "$$$/Piwigo/vtk_core/VideoUploadProceed=\n\nL'envoi vidéo va se poursuivre."
-"$$$/Piwigo/vtk_core/ActivateLightroomCompanionPro=\nActivez une licence Pro 'Lightroom Companion' sur votre serveur Piwigo,"
 "$$$/Piwigo/vtk_core/CannotVerifyServerVideo=- Impossible de vérifier la prise en charge vidéo du serveur (problème de connexion)."
-"$$$/Piwigo/vtk_core/CompanionPluginRespondedBut=- Le plugin Companion a répondu mais n'a renvoyé aucune donnée de configuration."
-"$$$/Piwigo/vtk_core/InstallActivateLightroomCompanion=\nInstallez et activez le plugin 'Lightroom Companion' dans Piwigo,"
-"$$$/Piwigo/vtk_core/LightroomCompanionPlugin=- Le plugin 'Lightroom Companion' n'est pas installé sur votre serveur Piwigo."
-"$$$/Piwigo/vtk_core/LightroomCompanionPluginInstalled=- Le plugin 'Lightroom Companion' est installé mais n'est pas sous licence (Pro)."
 "$$$/Piwigo/vtk_core/MarkVideoPublished=Marquer la vidéo comme publiée"
-"$$$/Piwigo/vtk_core/Mb=Mo)"
 "$$$/Piwigo/vtk_core/NoPhotosPublish2=\n\nAucune photo à publier dans ce lot."
 "$$$/Piwigo/vtk_core/NoResultFromVideo=Aucun résultat de Video Toolkit pour"
 "$$$/Piwigo/vtk_core/NoVideoExtensionsConfigured=- Aucune extension vidéo configurée sur le serveur."
 "$$$/Piwigo/vtk_core/ServerDoesNotAccept=- Le serveur n'accepte PAS tous les types de fichiers (upload_form_all_types = false)"
-"$$$/Piwigo/vtk_core/ThenUseServerInfo=puis utilisez 'Infos serveur' > 'Activer la prise en charge vidéo' pour configurer le serveur."
 "$$$/Piwigo/vtk_core/UnknownToolkitError=Erreur inconnue de Video Toolkit"
 "$$$/Piwigo/vtk_core/UpdatingVideoMetadata=Mise à jour des métadonnées vidéo"
 "$$$/Piwigo/vtk_core/UploadingChunkedColon=Envoi (fragmenté) :"
@@ -840,8 +827,8 @@
 "$$$/Piwigo/vtk_core/VideojsPluginInstalledBut=- Le plugin VideoJS est installé mais INACTIF"
 "$$$/Piwigo/vtk_core/VideojsPluginNotInstalled=- Le plugin VideoJS n'est PAS installé (les vidéos ne seront pas lisibles dans la galerie)"
 "$$$/Piwigo/vtk_core/VideosNotPublishedSkipped=vidéo(s) n'ont pas pu être publiées et ont été ignorées :\n\n"
-"$$$/Piwigo/vtk_core/WithoutActiveProLicence=Sans licence Pro active, l'envoi vidéo ne peut pas être autorisé."
-"$$$/Piwigo/vtk_core/WithoutVideoUploadCannot=Sans lui, l'envoi vidéo ne peut pas être autorisé."
+"$$$/Piwigo/vtk_core/AllowVideosEditLocalColon=\nPour autoriser les vidéos, modifiez local/config/config.inc.php sur votre serveur Piwigo :"
+"$$$/Piwigo/vtk_core/SetConfUploadForm=définissez $conf['upload_form_all_types'] = true; et ajoutez les extensions vidéo à $conf['file_ext']."
 
 -- vtk_ui
 "$$$/Piwigo/vtk_ui/AllToolsVerifiedWorking=Tous les outils sont vérifiés et fonctionnent.\n\nLes chemins détectés ont été renseignés dans les paramètres avancés."

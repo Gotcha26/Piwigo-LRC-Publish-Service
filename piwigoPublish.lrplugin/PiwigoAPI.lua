@@ -1168,7 +1168,7 @@ function PiwigoAPI.createCollection(propertyTable, node, parentNode, isLeafNode,
         if parentColl and parentColl:type() ~= "LrPublishedCollectionSet" and parentColl:type() ~= "LrPublishService" then
             stat.errors = stat.errors + 1
             LrErrors.throwUserError(LOC "$$$/Piwigo/PiwigoAPI/ErrorCreatecollectionParentCollection=Error in createCollection: Parent collection for" .. " " ..
-                collName .. " is " .. parentColl:type() .. " " .. LOC "$$$/Piwigo/PiwigoAPI/TCreateChildCollection=- can't create child collection")
+                collName .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Is=is" .. " " .. parentColl:type() .. " " .. LOC "$$$/Piwigo/PiwigoAPI/TCreateChildCollection=- can't create child collection")
         end
 
         local isSet = not isLeafNode

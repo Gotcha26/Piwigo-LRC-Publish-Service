@@ -160,8 +160,8 @@ function vtk_core.checkServerSupport(propertyTable, videoPhotos, batchVideoCount
             if companionAvailable then
                 table.insert(warnings, LOC "$$$/Piwigo/vtk_core/UseServerInfoEnable=\nUse 'Server Info' > 'Enable Video Support' to fix this automatically.")
             else
-                table.insert(warnings, "\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:")
-                table.insert(warnings, "set $conf['upload_form_all_types'] = true; and add the video extensions to $conf['file_ext'].")
+                table.insert(warnings, LOC "$$$/Piwigo/vtk_core/AllowVideosEditLocalColon=\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:")
+                table.insert(warnings, LOC "$$$/Piwigo/vtk_core/SetConfUploadForm=set $conf['upload_form_all_types'] = true; and add the video extensions to $conf['file_ext'].")
             end
         elseif not cfg.piwigo then
             -- no Companion to ask: the server answers for itself when the video is sent

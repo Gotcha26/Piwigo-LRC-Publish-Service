@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Plugin Localization - EN
--- Generated: 2026-12-27 19:54:32
--- Total keys: 839
+-- Generated: 2026-12-27 21:11:32
+-- Total keys: 829
 -- SOURCE: Extractor
 -- =============================================================================
 
@@ -291,6 +291,7 @@
 "$$$/Piwigo/PiwigoAPI/ImageRemovedFromCategory=Image removed from category and deleted (was orphaned)"
 "$$$/Piwigo/PiwigoAPI/ImportAlbums=Import albums"
 "$$$/Piwigo/PiwigoAPI/ImportPiwigoAlbums=Import Piwigo Albums"
+"$$$/Piwigo/PiwigoAPI/Is=is"
 "$$$/Piwigo/PiwigoAPI/LeftUnchangedAlbumElsewhere=Left unchanged, album elsewhere or named differently on Piwigo"
 "$$$/Piwigo/PiwigoAPI/LinkedAlbumSame=Not linked, album of the same name used by another collection"
 "$$$/Piwigo/PiwigoAPI/Listformatmismatches=listFormatMismatches"
@@ -304,8 +305,8 @@
 "$$$/Piwigo/PiwigoAPI/NoServerPluginSet=no server plugin can set the album sort order"
 "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
 "$$$/Piwigo/PiwigoAPI/NothingCreateLink=Nothing to create or link."
-"$$$/Piwigo/PiwigoAPI/Of=of"
 "$$$/Piwigo/PiwigoAPI/NoticeShown=This notice will not be shown again for this server, unless the warnings stop and come back."
+"$$$/Piwigo/PiwigoAPI/Of=of"
 "$$$/Piwigo/PiwigoAPI/PhpErrors=of PHP errors.\n\n"
 "$$$/Piwigo/PiwigoAPI/Piwigo=in Piwigo"
 "$$$/Piwigo/PiwigoAPI/Piwigo2=on Piwigo ("
@@ -599,10 +600,10 @@
 "$$$/Piwigo/PublishTask/Piwigo=on Piwigo.\n\n"
 "$$$/Piwigo/PublishTask/PiwigoAlbumKept=Piwigo album kept"
 "$$$/Piwigo/PublishTask/PiwigoAlbumVisibility=Piwigo Album Visibility"
-"$$$/Piwigo/PublishTask/PrivateStatus=private"
-"$$$/Piwigo/PublishTask/PublicStatus=public"
 "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later."
 "$$$/Piwigo/PublishTask/PiwigoRenameFailed=The Piwigo rename failed ("
+"$$$/Piwigo/PublishTask/PrivateStatus=private"
+"$$$/Piwigo/PublishTask/PublicStatus=public"
 "$$$/Piwigo/PublishTask/PublishPhotosPiwigoCannot=Publish photos to Piwigo - cannot check category exists on piwigo at"
 "$$$/Piwigo/PublishTask/RenameFailed=Rename Failed"
 "$$$/Piwigo/PublishTask/RenamepublishedcollectionCannotConnectFind=renamePublishedCollection - cannot connect find publishService"
@@ -787,29 +788,21 @@
 "$$$/Piwigo/utils/SelectedItemPublished=Selected item is not a published collection."
 
 -- vtk_core
-"$$$/Piwigo/vtk_core/ActivateLightroomCompanionPro=\nActivate a 'Lightroom Companion' Pro licence on your Piwigo server,"
+"$$$/Piwigo/vtk_core/AllowVideosEditLocalColon=\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:"
 "$$$/Piwigo/vtk_core/CannotVerifyServerVideo=- Cannot verify server video support (connection issue)."
 "$$$/Piwigo/vtk_core/CheckPluginLogDetails=\n\nCheck the plugin log for details."
-"$$$/Piwigo/vtk_core/CompanionPluginRespondedBut=- Companion plugin responded but returned no configuration data."
 "$$$/Piwigo/vtk_core/EnableIncludeVideoFiles=Enable 'Include video files' in the Video section to publish videos.\n\n"
-"$$$/Piwigo/vtk_core/FollowingVideoSExceed=The following video(s) exceed the server upload limit ("
 "$$$/Piwigo/vtk_core/HdrVideosTranscoded=HDR videos will be transcoded to SDR — this can take several minutes per video.\n\n"
-"$$$/Piwigo/vtk_core/InstallActivateLightroomCompanion=\nInstall and activate the 'Lightroom Companion' plugin in Piwigo,"
 "$$$/Piwigo/vtk_core/IssuesDetectedYourPiwigoColon=Issues detected on your Piwigo server:\n\n"
 "$$$/Piwigo/vtk_core/LightroomAppearFrozenDuring=Lightroom will appear frozen during processing. Please wait."
-"$$$/Piwigo/vtk_core/LightroomCompanionPlugin=- The 'Lightroom Companion' plugin is not installed on your Piwigo server."
-"$$$/Piwigo/vtk_core/LightroomCompanionPluginInstalled=- The 'Lightroom Companion' plugin is installed but not licensed (Pro)."
 "$$$/Piwigo/vtk_core/MarkVideoPublished=Mark video published"
-"$$$/Piwigo/vtk_core/Mb=MB)"
-"$$$/Piwigo/vtk_core/MbColon=MB):\n\n"
 "$$$/Piwigo/vtk_core/NoPhotosPublish=No photos to publish in this batch."
 "$$$/Piwigo/vtk_core/NoPhotosPublish2=\n\nNo photos to publish in this batch."
 "$$$/Piwigo/vtk_core/NoResultFromVideo=No result from Video Toolkit for"
 "$$$/Piwigo/vtk_core/NoVideoExtensionsConfigured=- No video extensions configured on the server."
 "$$$/Piwigo/vtk_core/OriginalFileNotFoundColon=Original file not found:"
 "$$$/Piwigo/vtk_core/ServerDoesNotAccept=- Server does NOT accept all file types (upload_form_all_types = false)"
-"$$$/Piwigo/vtk_core/ThenUseServerInfo=then use 'Server Info' > 'Enable Video Support' to configure the server."
-"$$$/Piwigo/vtk_core/TheseVideosSkippedOther=\n\nThese videos will be skipped. Other files will still be published."
+"$$$/Piwigo/vtk_core/SetConfUploadForm=set $conf['upload_form_all_types'] = true; and add the video extensions to $conf['file_ext']."
 "$$$/Piwigo/vtk_core/UnknownToolkitError=Unknown toolkit error"
 "$$$/Piwigo/vtk_core/UpdatingVideoMetadata=Updating video metadata"
 "$$$/Piwigo/vtk_core/UploadingChunkedColon=Uploading (chunked):"
@@ -826,7 +819,6 @@
 "$$$/Piwigo/vtk_core/VideoS2=video(s)"
 "$$$/Piwigo/vtk_core/VideoSSkippedPhotos=video(s) skipped.\nPhotos will still be published."
 "$$$/Piwigo/vtk_core/VideoSupportWarning=Video Support Warning"
-"$$$/Piwigo/vtk_core/VideoTooLarge=Video Too Large"
 "$$$/Piwigo/vtk_core/VideoToolkitAboutProcess=Video Toolkit is about to process"
 "$$$/Piwigo/vtk_core/VideoToolkitError=Video Toolkit Error"
 "$$$/Piwigo/vtk_core/VideoToolkitFailedCheck=Video Toolkit failed.\n\nCheck the plugin log for details.\n\nVideos will be skipped."
@@ -837,8 +829,6 @@
 "$$$/Piwigo/vtk_core/VideojsPluginInstalledBut=- VideoJS plugin is installed but INACTIVE"
 "$$$/Piwigo/vtk_core/VideojsPluginNotInstalled=- VideoJS plugin is NOT installed (videos won't play in gallery)"
 "$$$/Piwigo/vtk_core/VideosNotPublishedSkipped=video(s) could not be published and were skipped:\n\n"
-"$$$/Piwigo/vtk_core/WithoutActiveProLicence=Without an active Pro licence, video upload cannot be authorized."
-"$$$/Piwigo/vtk_core/WithoutVideoUploadCannot=Without it, video upload cannot be authorized."
 
 -- vtk_ui
 "$$$/Piwigo/vtk_ui/AdvancedToolPaths=Advanced - Tool Paths"

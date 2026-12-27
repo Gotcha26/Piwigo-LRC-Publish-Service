@@ -676,6 +676,14 @@
       {
         "file": "PiwigoAPI.lua",
         "text": "The server returned HTML/PHP output instead of JSON "
+      },
+      {
+        "file": "vtk_core.lua",
+        "text": "\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:"
+      },
+      {
+        "file": "vtk_core.lua",
+        "text": "set $conf['upload_form_all_types'] = true; and add the video extensions to $conf['file_ext']."
       }
     ],
     "ignore": [
