@@ -574,8 +574,9 @@ local function importServicePrelim(propertyTable, thisService, impService)
         end
         pwDetails.user = publishSettings.AP_authUser
     end
-    if publishSettings.LR_exportServiceProviderTitle == "Piwigo-LRC-Publish-Service"
-        -- #65: former name, still stored in services created before the rename
+    if publishSettings.LR_exportServiceProviderTitle == "Piwigo"
+        -- #65: former names, still stored in services created before
+        or publishSettings.LR_exportServiceProviderTitle == "Piwigo-LRC-Publish-Service"
         or publishSettings.LR_exportServiceProviderTitle == "Piwigo Publisher" then
         -- this is another instance of this service
         pwDetails.isPiwigo = true
