@@ -1,6 +1,8 @@
 -- #68: after an upload, the plugin only deletes files of its own work folder.
 -- Run from the repository root: luajit tests/lua/test_video_workdir.lua
 
+LOC = LOC or function(s) return (s:gsub("^%$%$%$/[^=]*=", "")) end
+
 local TEMP = "C:\\Temp"
 LrPathUtils = {
     child = function(dir, name) return dir .. "\\" .. name end,
