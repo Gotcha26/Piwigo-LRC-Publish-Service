@@ -39,7 +39,7 @@ local GITHUB_URL = "https://github.com/Gotcha26/PiwigoPublish-lrc-plugin"
 -- widens and right-aligned buttons are clipped
 local TEXT_WIDTH = 520       -- text spanning a whole group box
 local RADIO_TEXT_WIDTH = 360 -- radio button label followed by a push button on the same row
-local CREDIT_TEXT_WIDTH = 300 -- left column of the header ("Made in England...")
+local CREDIT_TEXT_WIDTH = 540 -- "Made in England..." row, across the whole section
 
 -- *************************************************
 -- HELPER FUNCTIONS
@@ -180,18 +180,6 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                         },
                     },
 
-                    f:row {
-                        f:static_text {
-                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n" ..
-                                LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
-                            font = "<system/small>",
-                            text_color = LrColor(0.5, 0.5, 0.5),
-                            alignment = 'center',
-                            width = CREDIT_TEXT_WIDTH,
-                            height_in_lines = -1,
-                        },
-                    },
-
                 },
 
                 -- Right column: credits (no outer border — plain column)
@@ -199,39 +187,6 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                     fill_horizontal = 1,
                     spacing = f:label_spacing(),
                     margin_left = f:dialog_spacing(),
-
-                    -- Original author row
-                    f:row {
-                        spacing = f:control_spacing(),
-                        f:static_text {
-                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/OriginalAuthorColon=Original author:",
-                            width = share 'credit_label_width',
-                            alignment = 'right',
-                        },
-                        f:column {
-                            spacing = f:label_spacing(),
-                            f:static_text {
-                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/FionaBoston=Fiona Boston",
-                                alignment = 'left',
-                            },
-                            f:static_text {
-                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/FionaFbphotographyUk=fiona@fbphotography.uk",
-                                alignment = 'left',
-                                text_color = LrColor("blue"),
-                                mouse_down = function()
-                                    LrHttp.openUrlInBrowser("mailto:fiona@fbphotography.uk")
-                                end,
-                            },
-                            f:push_button {
-                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/VisitWebsite=Visit website…",
-                                action = function()
-                                    LrHttp.openUrlInBrowser("https://gallery.coastwisesomerset.org.uk/")
-                                end,
-                            },
-                        },
-                    },
-
-                    f:separator { fill_horizontal = 1 },
 
                     -- Maintainer row
                     f:row {
@@ -263,6 +218,52 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                             },
                         },
                     },
+
+                    f:separator { fill_horizontal = 1 },
+
+                    -- Original author row
+                    f:row {
+                        spacing = f:control_spacing(),
+                        f:static_text {
+                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/OriginalAuthorColon=Original author:",
+                            width = share 'credit_label_width',
+                            alignment = 'right',
+                        },
+                        f:column {
+                            spacing = f:label_spacing(),
+                            f:static_text {
+                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/FionaBoston=Fiona Boston",
+                                alignment = 'left',
+                            },
+                            f:static_text {
+                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/FionaFbphotographyUk=fiona@fbphotography.uk",
+                                alignment = 'left',
+                                text_color = LrColor("blue"),
+                                mouse_down = function()
+                                    LrHttp.openUrlInBrowser("mailto:fiona@fbphotography.uk")
+                                end,
+                            },
+                            f:push_button {
+                                title = LOC "$$$/Piwigo/PluginInfoDialogSections/VisitWebsite=Visit website…",
+                                action = function()
+                                    LrHttp.openUrlInBrowser("https://gallery.coastwisesomerset.org.uk/")
+                                end,
+                            },
+                        },
+                    },
+                },
+            },
+
+            -- Original author's tagline: full width so that it holds on one line
+            f:row {
+                f:static_text {
+                    title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset," .. " " ..
+                        LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
+                    font = "<system/small>",
+                    text_color = LrColor(0.5, 0.5, 0.5),
+                    alignment = 'center',
+                    width = CREDIT_TEXT_WIDTH,
+                    height_in_lines = -1,
                 },
             },
         },
