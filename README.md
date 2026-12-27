@@ -46,7 +46,8 @@ Publishing photos needs nothing extra on the server. Some features do:
 
 | Feature | Needed on your Piwigo server |
 | --- | --- |
-| Video publishing | [***Lightroom Companion***](https://fr.piwigo.org/ext/index.php?eid=1088) with a **Pro** licence |
+| Video publishing | A server that accepts video files (see [below](#publishing-videos)) |
+| Video poster, dimensions and details, one-click server setup, built-in player | [***Lightroom Companion***](https://fr.piwigo.org/ext/index.php?eid=1088) with a **Pro** licence |
 | Server file renamed after a format change | ***Lightroom Companion*** (the Free edition is enough) |
 | Custom sort order synchronisation | An up-to-date ***Lightroom Companion*** (the Free edition is enough), or the ***PiwigoPublish*** server plugin from the original project |
 
@@ -56,8 +57,10 @@ Changing only the order of the photos does not make Lightroom send anything to P
 
 ### Publishing videos
 
-1. Install ***Lightroom Companion*** on your server and activate its Pro licence.
-2. In the publish service settings, use **Server Info > Enable Video Support**.
+1. Make your Piwigo server accept videos:
+   - with a ***Lightroom Companion*** Pro licence: in the publish service settings, use **Server Info > Enable Video Support**;
+   - otherwise: in `local/config/config.inc.php`, set `$conf['upload_form_all_types'] = true;` and add the video extensions (such as `mp4`) to `$conf['file_ext']`.
+2. To play videos in the gallery without the Pro licence, install the ***VideoJS*** plugin on Piwigo.
 3. Optional: to compress videos before upload, set up the ***Video Toolkit*** bundled with the plugin. It needs Python and FFmpeg: see [its installation guide](video-toolkit/INSTALL.md) and [user guide](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.md).
 
 ---

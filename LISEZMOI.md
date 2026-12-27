@@ -46,7 +46,8 @@ Publier des photos ne demande rien de plus sur le serveur. Certaines fonctions, 
 
 | Fonction | Nécessaire sur votre serveur Piwigo |
 | --- | --- |
-| Publication de vidéos | [***Lightroom Companion***](https://fr.piwigo.org/ext/index.php?eid=1088) avec une licence **Pro** |
+| Publication de vidéos | Un serveur qui accepte les fichiers vidéo (voir [plus bas](#publier-des-vidéos)) |
+| Vignette, dimensions et détails des vidéos, configuration du serveur en un clic, lecteur intégré | [***Lightroom Companion***](https://fr.piwigo.org/ext/index.php?eid=1088) avec une licence **Pro** |
 | Renommage du fichier serveur après un changement de format | ***Lightroom Companion*** (l'édition Free suffit) |
 | Synchronisation de l'ordre de tri personnalisé | ***Lightroom Companion*** à jour (l'édition Free suffit), ou le plugin serveur ***PiwigoPublish*** du projet d'origine |
 
@@ -56,8 +57,10 @@ Changer seulement l'ordre des photos ne déclenche aucun envoi vers Piwigo. Apr�
 
 ### Publier des vidéos
 
-1. Installez ***Lightroom Companion*** sur votre serveur et activez sa licence Pro.
-2. Dans les réglages du service de publication, utilisez **Server Info > Enable Video Support**.
+1. Faites accepter les vidéos par votre serveur Piwigo :
+   - avec une licence Pro de ***Lightroom Companion*** : dans les réglages du service de publication, utilisez **Server Info > Enable Video Support** ;
+   - sinon : dans `local/config/config.inc.php`, mettez `$conf['upload_form_all_types'] = true;` et ajoutez les extensions vidéo (comme `mp4`) à `$conf['file_ext']`.
+2. Pour lire les vidéos dans la galerie sans licence Pro, installez le plugin ***VideoJS*** sur Piwigo.
 3. Facultatif : pour compresser les vidéos avant envoi, mettez en place le ***Video Toolkit*** fourni avec le plugin. Il nécessite Python et FFmpeg : voir son [guide d'installation](video-toolkit/INSTALL.md) et son [guide d'utilisation](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.md) (en anglais).
 
 ---

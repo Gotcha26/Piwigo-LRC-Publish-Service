@@ -4424,13 +4424,14 @@ function PiwigoAPI.getServerVideoSupport(propertyTable)
     -- getConfig also answers on a Free (unlicensed) server — it is read-only server
     -- diagnostics, not a licensed feature. The write methods (enableVideoSupport,
     -- setRepresentative, setVideoInfo, setVideoMeta) require the licensed Pro layer,
-    -- so gate on the server's OWN licence verdict, never on config heuristics
+    -- so gate those extras (not the upload itself, open to everyone) on the server's OWN
+    -- licence verdict, never on config heuristics
     -- (upload_form_all_types/file_ext) that a Free admin could set by hand.
     --
     -- Default TRUE for backward compatibility: an OLDER Companion (pre-#231) never
     -- sends a 'companion' key at all, and on such a server getConfig only ever
     -- answered when Pro was already active — treating a missing key as "not Pro"
-    -- would wrongly re-block video upload for existing, already-licensed users who
+    -- would wrongly drop posters and video details for already-licensed users who
     -- have not yet updated their server plugin.
     result.companionProActive = true
     if result.serverConfig and type(result.serverConfig) == "table"
@@ -4699,10 +4700,11 @@ function PiwigoAPI.uploadVideoChunked(propertyTable, filePath, metaData, chunkSi
             { name = "method",            value = "pwg.images.upload" },
             { name = "category",          value = tostring(metaData.Albumid) },
             { name = "pwg_token",         value = propertyTable.token },
-            { name = "original_sum",      value = "" },  -- filled after all chunks if needed
-            { name = "position",          value = tostring(chunkIdx) },
-            { name = "type",              value = "file" },
-            { name = "filename",          value = originalFilename },
+            -- names read by ws_images_upload (Piwigo core): without chunk / chunks each part is taken
+            -- for a whole file, and the extension is read from name (the title is set afterwards)
+            { name = "chunk",             value = tostring(chunkIdx) },
+            { name = "chunks",            value = tostring(totalChunks) },
+            { name = "name",              value = originalFilename },
             {
                 name        = "file",
                 filePath    = tmpPath,
@@ -4710,11 +4712,9 @@ function PiwigoAPI.uploadVideoChunked(propertyTable, filePath, metaData, chunkSi
                 contentType = contentType,
             },
         }
-        if uploadedImageId then
-            table.insert(params, { name = "image_id", value = tostring(uploadedImageId) })
-        end
-        if metaData.Title and metaData.Title ~= "" then
-            table.insert(params, { name = "name", value = metaData.Title })
+        if not utils.nilOrEmpty(metaData.Remoteid) then
+            -- republish: Piwigo replaces the video of the same file name in this album
+            table.insert(params, { name = "update_mode", value = "true" })
         end
 
         local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
@@ -4747,12 +4747,12 @@ function PiwigoAPI.uploadVideoChunked(propertyTable, filePath, metaData, chunkSi
             return callStatus
         end
 
-        -- After first chunk Piwigo returns the image_id
-        if body.result and body.result.image_id then
+        -- Piwigo returns the image_id with the last chunk, and no page url: it is needed to find the
+        -- video again when it is republished
+        if type(body.result) == "table" and body.result.image_id then
             uploadedImageId = tostring(body.result.image_id)
-        end
-        if body.result and body.result.url and callStatus.remoteurl == "" then
-            callStatus.remoteurl = body.result.url
+            callStatus.remoteurl = tostring(propertyTable.host) .. "/picture.php?/" .. uploadedImageId ..
+                "/category/" .. tostring(metaData.Albumid)
         end
 
         log:info(string.format("PiwigoAPI.uploadVideoChunked - chunk %d/%d ok, image_id=%s",
