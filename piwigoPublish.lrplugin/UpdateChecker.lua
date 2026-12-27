@@ -32,7 +32,7 @@ local UpdateChecker = {}
 
 -- Configuration
 UpdateChecker.GITHUB_OWNER = "Gotcha26"
-UpdateChecker.GITHUB_REPO = "PiwigoPublish-lrc-plugin"
+UpdateChecker.GITHUB_REPO = "Piwigo-LRC-Publish-Service"
 UpdateChecker.CHECK_INTERVAL_DAYS = 1
 
 -- *************************************************

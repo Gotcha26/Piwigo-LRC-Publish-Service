@@ -1,6 +1,6 @@
 # Changelog
 
-This file lists the changes of this fork. Full details are in the [release notes](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases).
+This file lists the changes of this fork. Full details are in the [release notes](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases).
 
 The history before the fork belongs to the original project: see [its changelog](https://github.com/Piwigo/PiwigoPublish-lrc-plugin/blob/v20260920.36/CHANGELOG.md), up to version `20260920.36`, the starting point of this fork.
 
