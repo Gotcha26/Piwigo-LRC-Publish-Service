@@ -10,18 +10,20 @@ Numbering jumps from 3.0.0 to 100.0.0 on purpose, so that versions of this fork 
 
 ### Changed
 
-- New name: Piwigo-LRC-Publish-Service (#65). Fiona Boston is credited as original author.
+- New name: Piwigo-LRC-Publish-Service (#65). In the Publish Services panel, each service is shown as `Piwigo`.
+- Credits: maintainer and original author (Fiona Boston).
+- Diagnostic logging is one choice out of three: off, log file or Lightroom console (#72).
 
 ### Added
 
-- French interface: the plugin can be translated (#63, not merged yet).
+- French interface; the plugin can be translated (#63).
 - Videos can be published without a Lightroom Companion Pro licence, and without the Video Toolkit.
 - The photo order is applied to the album by Lightroom Companion.
 - French version of the Video Toolkit user guide.
 
 ### Fixed
 
-- The Video Toolkit could overwrite or delete original video files (#68, not merged yet).
+- The Video Toolkit could overwrite or delete original video files (#68).
 - "Check and Link" no longer relinks or recreates albums that are already linked.
 - Albums created by the plugin keep the visibility of their collection, so private albums stay private.
 - Importing albums no longer empties collection descriptions.
@@ -30,6 +32,7 @@ Numbering jumps from 3.0.0 to 100.0.0 on purpose, so that versions of this fork 
 - Server answers containing PHP warnings are still understood.
 - Large videos are uploaded in pieces.
 - Display of the server plugin status, the update status and long labels.
+- "Log extra information for failed uploads" is remembered and honoured: the copy on the desktop is made only when it is ticked.
 
 ## [3.0.0] - 2026-12-05
 
