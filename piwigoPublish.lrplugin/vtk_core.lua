@@ -23,6 +23,22 @@ local vtk_core = {}
 local DEFAULT_MAX_BYTES = 2 * 1024 * 1024
 
 -- ---------------------------------------------------------------------------
+-- #68: the toolkit writes into a temporary folder, never next to the originals, and only files
+-- found inside that folder are ever deleted.
+-- ---------------------------------------------------------------------------
+function vtk_core.workDir()
+    return LrPathUtils.child(LrPathUtils.getStandardFilePath("temp"), "piwigoPublish_vtk")
+end
+
+function vtk_core.isWorkFile(path)
+    local function normalise(p)
+        return (tostring(p or ""):gsub("\\", "/"):lower())
+    end
+    local file, dir = normalise(path), normalise(vtk_core.workDir()) .. "/"
+    return file:sub(1, #dir) == dir and not file:find("/../", 1, true)
+end
+
+-- ---------------------------------------------------------------------------
 -- vtk_core.preScan
 -- Scan the export session for video files BEFORE rendering starts.
 -- Returns videoPhotos table and batchVideoCount.
@@ -257,16 +273,19 @@ function vtk_core.runBatch(videoPhotos, batchVideoCount, propertyTable, collecti
     )
 
     local batchVideos = {}
-    for _, vEntry in ipairs(videoPhotos) do
+    -- one sub-folder per video: two videos of the same batch may share a file name
+    local runDir = LrPathUtils.child(vtk_core.workDir(), tostring(os.time()))
+    for index, vEntry in ipairs(videoPhotos) do
         local filePath = vEntry.photo:getRawMetadata("path")
         if filePath then
             if vEntry.republishMode == "metadata_only" then
                 table.insert(metadataOnlyVideos, vEntry)
             else
                 table.insert(batchVideos, {
-                    input  = filePath,
-                    preset = preset,
-                    force  = (vEntry.republishMode == "re_upload"),
+                    input      = filePath,
+                    preset     = preset,
+                    force      = (vEntry.republishMode == "re_upload"),
+                    output_dir = LrPathUtils.child(runDir, tostring(index)),
                 })
             end
         end
@@ -576,14 +595,12 @@ function vtk_core.uploadVariants(vtkResults, propertyTable, collectionSettings,
                 PiwigoAPI.storeMetaData(catalog, vPhoto, pluginData)
 
                 -- Cleanup VTK temp files (variant + poster) after successful upload.
-                -- Never delete the variant if it IS the source file (preset=origin, same path).
-                local sourcePath = vPhoto:getRawMetadata("path") or ""
-                if vr.variantPath ~= "" and vr.variantPath ~= sourcePath
-                        and LrFileUtils.exists(vr.variantPath) then
+                -- #68: only inside the work folder, so an original can never be deleted.
+                if vtk_core.isWorkFile(vr.variantPath) and LrFileUtils.exists(vr.variantPath) then
                     LrFileUtils.delete(vr.variantPath)
                     log:info("vtk_core.uploadVariants - deleted temp variant: " .. vr.variantPath)
                 end
-                if vr.thumbnailPath ~= "" and LrFileUtils.exists(vr.thumbnailPath) then
+                if vtk_core.isWorkFile(vr.thumbnailPath) and LrFileUtils.exists(vr.thumbnailPath) then
                     LrFileUtils.delete(vr.thumbnailPath)
                     log:info("vtk_core.uploadVariants - deleted temp poster: " .. vr.thumbnailPath)
                 end
