@@ -44,6 +44,14 @@ def _source_fits_preset(info: VideoInfo, preset: VideoPreset) -> bool:
     return src_long <= box_long and src_short <= box_short
 
 
+def _same_file(a: Path, b: Path) -> bool:
+    """True when both paths name the same file on disk, whatever their spelling."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def _variant_dims(probe: Callable[[str], VideoInfo], path: str,
                   fallback_w: int, fallback_h: int) -> tuple[int, int]:
     """Dimensions réelles de la variante produite, mesurées par `probe` ; la taille calculée
@@ -185,12 +193,29 @@ class VideoProcessor:
         variant_name = f"{stem}{output_suffix}.mp4" if output_suffix else f"{stem}.mp4"
         variant_path = out_dir / variant_name
         thumbnail_path = out_dir / f"{stem}_poster.jpg"
+        if not dry_run:
+            out_dir.mkdir(parents=True, exist_ok=True)
+
+        # --- 5b. Ne jamais détruire un fichier de l'utilisateur ---
+        # Preset Origin sur une source .mp4 : la « variante » est la source elle-même
+        # (CLIP.MP4 et CLIP.mp4 sont un seul fichier sous Windows et macOS).
+        source_is_variant = _same_file(variant_path, input_path)
+        if source_is_variant:
+            variant_path = input_path
+        elif (not thumbnail_only and variant_path.exists()
+              and not status.owns_variant(variant_path)):
+            error = (f"'{variant_path}' already exists and was not produced by the "
+                     "Video Toolkit: it is not overwritten")
+            return self._error_result(str(input_path), preset_key, error)
+        keep_existing_thumbnail = (
+            thumbnail_path.exists() and not status.owns_thumbnail(thumbnail_path))
 
         # --- 6. Cache check variante ---
         if not force and not thumbnail_only:
-            if status.has_valid_variant(preset_key, src_hash, preset_hash):
+            if (status.has_valid_variant(preset_key, src_hash, preset_hash)
+                    and status.get_variant(preset_key).get("path") == str(variant_path)):
                 # Variante à jour → vérifier quand même la miniature
-                thumb_skipped = status.has_thumbnail()
+                thumb_skipped = status.owns_thumbnail(thumbnail_path)
                 if thumb_skipped and not dry_run:
                     t_info = status.get_thumbnail()
                     t_size = t_info.get("size", 0)
@@ -226,7 +251,7 @@ class VideoProcessor:
                 )
 
         # --- 7. Transcode ---
-        if not thumbnail_only:
+        if not thumbnail_only and not source_is_variant:
             status.set_state(
                 STATE_PROCESSING, progress=5,
                 current_file=str(input_path),
@@ -279,7 +304,7 @@ class VideoProcessor:
                     duration=t_result.duration,
                 )
         else:
-            # thumbnail_only : utiliser les infos source
+            # thumbnail_only, ou source utilisée telle quelle : infos de la source
             t_result = None
 
         # --- 8. Miniature ---
@@ -290,7 +315,9 @@ class VideoProcessor:
         )
 
         thumb_size = 0
-        if not status.has_thumbnail() or force:
+        if keep_existing_thumbnail:
+            thumbnail_path = None
+        elif force or not status.owns_thumbnail(thumbnail_path):
             try:
                 # Extract thumbnail from the transcoded variant (SDR colors) when available,
                 # not from the HDR source which would produce washed-out colors.
@@ -323,7 +350,8 @@ class VideoProcessor:
             thumb_size = t_info.get("size", 0)
 
         # --- 9. Copie des métadonnées source → variante ---
-        if self._copy_metadata and not thumbnail_only and not dry_run and not preset.is_origin:
+        if (self._copy_metadata and not thumbnail_only and not dry_run
+                and not preset.is_origin and not source_is_variant):
             # origin = copie directe, métadonnées déjà présentes
             meta_copy = self._exiftool.copy(
                 source_path=input_path,
@@ -361,7 +389,7 @@ class VideoProcessor:
         return ProcessResult(
             input_path=str(input_path),
             variant_path=str(variant_path),
-            thumbnail_path=str(thumbnail_path),
+            thumbnail_path=str(thumbnail_path) if thumbnail_path else "",
             preset_key=preset_key,
             width=info.width if thumbnail_only or not t_result else t_result.width,
             height=info.height if thumbnail_only or not t_result else t_result.height,
