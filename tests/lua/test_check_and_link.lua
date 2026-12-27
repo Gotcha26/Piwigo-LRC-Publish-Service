@@ -59,6 +59,9 @@ local function node(kind, name, remoteId, children)
     function n:setRemoteId(v) self.remoteId = v end
     function n:setRemoteUrl(v) self.remoteUrl = v end
     function n:setParent(v) self.parent = v end
+    n.settings = {}
+    function n:getCollectionInfoSummary() return { collectionSettings = self.settings } end
+    function n:getCollectionSetInfoSummary() return { collectionSettings = self.settings } end
     local function childrenOf(wanted)
         local list = {}
         for _, c in ipairs(children or {}) do
@@ -87,10 +90,11 @@ end }
 -- *************************************************
 -- fake Piwigo: albums = { { id, name, uppercats } }
 -- *************************************************
-local created, refuse
+local created, refuse, sent, readBack
 local function run(build, albums, options, reply)
     byId, nextLocalId = {}, 100
     confirms, messages, created, answer = {}, {}, {}, reply or "ok"
+    sent, readBack = {}, {}
     refuse = refuse or {}
     local c = {}
     local service = node("service", "Piwigo", nil, build(c))
@@ -110,9 +114,14 @@ local function run(build, albums, options, reply)
             return callStatus
         end
         newId = newId + 1
+        sent[metaData.name] = metaData
         created[#created + 1] = metaData.name .. "<" .. tostring(metaData.parentCat)
         callStatus.status, callStatus.newCatId = true, newId
         return callStatus
+    end
+    PiwigoAPI.syncAlbumVisibility = function(_, _, albumId)
+        readBack[#readBack + 1] = tostring(albumId)
+        error("server gone", 0) -- a failed read-back must not stop anything
     end
     local ok, err = pcall(PiwigoAPI.validatePiwigoStructure, { host = "https://piwigo.example" }, options)
     refuse = nil
@@ -255,6 +264,26 @@ c = run(function(c)
 end, { { 1, "A", "1" }, { 2, "Known", "1,2" } })
 check("special set: existing album linked", c.known.remoteId, 2)
 check("special set: created under the album above", table.concat(created, ","), "New<1")
+
+-- 12c. #59: a created album takes the visibility and the description of its collection or set
+c = run(function(c)
+    c.sub, c.pub, c.root = coll("Sub"), coll("Pub"), coll("Root")
+    c.set = set("Set", nil, { c.sub, c.pub })
+    c.set.settings = { albumPrivate = true, albumDescription = "About the set" }
+    c.sub.settings = { albumPrivate = true }
+    c.pub.settings = { albumPrivate = false }
+    return { c.set, c.root }
+end, {})
+check("private set: created private", sent.Set.status, "private")
+check("private set: description passed on", sent.Set.description, "About the set")
+check("private collection: created private", sent.Sub.status, "private")
+check("public collection: created public", sent.Pub.status, "public")
+check("setting absent: created public", sent.Root.status, "public")
+check("read-back: once for the whole new tree", #readBack, 1)
+c = run(function() return { coll("Alone") } end, {})
+check("read-back: not needed for a lone root album", #readBack, 0)
+c = run(function() return { set("Old", 1, { coll("N1"), coll("N2") }) } end, { { 1, "Old", "1" } })
+check("read-back: once for two albums of the same set", #readBack, 1)
 
 -- 13. long lists are cut in the dialog
 c = run(function()

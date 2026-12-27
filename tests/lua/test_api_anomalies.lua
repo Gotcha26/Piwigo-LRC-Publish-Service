@@ -221,6 +221,7 @@ local function fakeNode(id, name, sets, collections)
         getRemoteId = function() return nil end,
         getChildCollectionSets = function() return sets or {} end,
         getChildCollections = function() return collections or {} end,
+        getCollectionInfoSummary = function() return { collectionSettings = {} } end,
     }
 end
 local album = fakeNode(101, "Holidays")

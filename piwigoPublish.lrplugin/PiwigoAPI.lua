@@ -670,6 +670,30 @@ end
 
 -- *************************************************
 
+local function readAlbumSettings(coll, isSet)
+    -- LrPublishedCollection and LrPublishedCollectionSet expose settings via
+    -- different accessors -- normalise that here.
+    if isSet then
+        return coll:getCollectionSetInfoSummary().collectionSettings or {}
+    else
+        return coll:getCollectionInfoSummary().collectionSettings or {}
+    end
+end
+
+-- *************************************************
+function PiwigoAPI.newAlbumMetaData(name, parentCat, settings)
+    -- #59: what pwCategoriesAdd needs to create the album of an existing collection or set, from its
+    -- collectionSettings. Without a status the album would be public, whatever "Album is Private" says.
+    settings = settings or {}
+    return {
+        name = name,
+        parentCat = parentCat,
+        status = settings.albumPrivate and "private" or "public",
+        description = settings.albumDescription or "",
+    }
+end
+
+-- *************************************************
 local function isSpecialCollectionKey(key)
     -- special collections of this plugin ("[Photos in X ]") or of the Alloy Photo plugin ("※"):
     -- they share the album of their parent set and have none of their own
@@ -917,7 +941,7 @@ local function vps_linkAlbums(catalog, propertyTable, plan)
 end
 
 -- *************************************************
-local function vps_createMissingAlbums(context, catalog, propertyTable, lrIndexById, plan)
+local function vps_createMissingAlbums(context, catalog, propertyTable, publishService, lrIndexById, plan)
     -- create the albums of plan.create. To be called after vps_linkAlbums: a new album goes under the
     -- album its set is linked to by then
     -- context: the caller's LrFunctionContext, which owns the progress scope (removed if an error is raised)
@@ -934,6 +958,9 @@ local function vps_createMissingAlbums(context, catalog, propertyTable, lrIndexB
         end
         return holder
     end
+    -- #49: Piwigo makes an album created under a private one private. Each tree that got a new
+    -- sub-album is read back once: treeOf = entry id -> album whose creation is enough to find it
+    local treeOf, readBack = {}, {}
     local numCreated, numFailed = 0, 0
     for i, item in ipairs(plan.create) do
         progressScope:setPortionComplete(i, #plan.create)
@@ -947,7 +974,8 @@ local function vps_createMissingAlbums(context, catalog, propertyTable, lrIndexB
             log:info("validatePiwigoStructure - " .. entry.path .. " not created: its set has no Piwigo album")
         elseif colOrSet then
             callStatus = PiwigoAPI.pwCategoriesAdd(propertyTable, colOrSet,
-                { name = entry.name, parentCat = parentRemoteId }, callStatus)
+                PiwigoAPI.newAlbumMetaData(entry.name, parentRemoteId,
+                    readAlbumSettings(colOrSet, entry.kind == "set")), callStatus)
         end
 
         if callStatus.status then
@@ -955,6 +983,12 @@ local function vps_createMissingAlbums(context, catalog, propertyTable, lrIndexB
             PiwigoAPI.setCollectionDets(colOrSet, catalog, propertyTable, entry.name, entry.remoteId,
                 vps_parentSet(catalog, entry))
             numCreated = numCreated + 1
+            if holder then
+                treeOf[entry.id] = treeOf[holder.id] or parentRemoteId
+                readBack[tostring(treeOf[entry.id])] = treeOf[entry.id]
+            else
+                treeOf[entry.id] = entry.remoteId
+            end
             log:info(string.format("validatePiwigoStructure - created album %s for %s %s", tostring(entry.remoteId),
                 entry.kind, entry.path))
         else
@@ -962,6 +996,13 @@ local function vps_createMissingAlbums(context, catalog, propertyTable, lrIndexB
             entry.remoteId = nil
             numFailed = numFailed + 1
             log:warn("validatePiwigoStructure - unable to create the album of " .. entry.path)
+        end
+    end
+    for _, albumId in pairs(readBack) do
+        local ok, err = LrTasks.pcall(PiwigoAPI.syncAlbumVisibility, propertyTable, publishService, albumId)
+        if not ok then
+            log:warn("validatePiwigoStructure - visibility of album " .. tostring(albumId) .. " not read back: " ..
+                tostring(err))
         end
     end
     progressScope:done()
@@ -1042,22 +1083,16 @@ local function createCollectionsFromCatHierarchy(catNode, parentNode, propertyTa
 end
 
 -- *************************************************
-local function readAlbumSettings(coll, isSet)
-    -- LrPublishedCollection and LrPublishedCollectionSet expose settings via
-    -- different accessors -- normalise that here.
-    if isSet then
-        return coll:getCollectionSetInfoSummary().collectionSettings or {}
-    else
-        return coll:getCollectionInfoSummary().collectionSettings or {}
-    end
-end
-
--- *************************************************
 local function buildAlbumSettings(existingSettings, collDescription, collStatus, propertyTable)
     -- merge the Piwigo album's description/status into a collection(-set)
     -- settings table, respecting the "sync descriptions" preference.
     local settings = existingSettings or {}
-    settings.albumDescription = propertyTable.syncAlbumDescriptions and collDescription or ""
+    -- #60: not synchronised, the description belongs to Lightroom: keep it
+    if propertyTable.syncAlbumDescriptions then
+        settings.albumDescription = collDescription
+    else
+        settings.albumDescription = settings.albumDescription or ""
+    end
     settings.albumPrivate = (collStatus == "private")
     return settings
 end
@@ -1169,6 +1204,8 @@ function PiwigoAPI.createCollection(propertyTable, node, parentNode, isLeafNode,
         -- Node already published. May need upgrading Collection -> CollectionSet
         -- if it has gained child albums since it was last created.
         local isSet = existingColl:type() == "LrPublishedCollectionSet"
+        -- read before a conversion: the new set starts without settings
+        local ownDescription = readAlbumSettings(existingColl, isSet).albumDescription
         if existingColl:type() == "LrPublishedCollection" and not isLeafNode then
             log:info("createCollection - converting existing PublishedCollection " ..
                 existingColl:getName() .. " to PublishedCollectionSet")
@@ -1181,6 +1218,9 @@ function PiwigoAPI.createCollection(propertyTable, node, parentNode, isLeafNode,
             isSet = true
         end
         local albumSettings = readAlbumSettings(existingColl, isSet)
+        if utils.nilOrEmpty(albumSettings.albumDescription) then
+            albumSettings.albumDescription = ownDescription
+        end
         local newsettings = buildAlbumSettings(albumSettings, collDescription, collStatus, propertyTable)
         applyAlbumSettings(catalog, existingColl, isSet, newsettings, nil, nil, nil)
 
@@ -1368,7 +1408,8 @@ function PiwigoAPI.validatePiwigoStructure(propertyTable, options)
     local numCreated, numFailed = 0, 0
     if #plan.create > 0 then
         LrFunctionContext.callWithContext("createMissingPiwigoAlbums", function(context)
-            numCreated, numFailed = vps_createMissingAlbums(context, catalog, propertyTable, lrIndexById, plan)
+            numCreated, numFailed = vps_createMissingAlbums(context, catalog, propertyTable, publishService,
+                lrIndexById, plan)
         end)
     end
     vps_fixSpecialCollections(catalog, propertyTable, plan)

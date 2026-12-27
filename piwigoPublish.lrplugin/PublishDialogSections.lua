@@ -220,7 +220,7 @@ local function prefsDialog(f, propertyTable)
 							return
 						end
 						local result = LrDialogs.confirm("Import Piwigo Albums",
-							"Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting and description from Piwigo, and become collection sets if the album has sub-albums.",
+							"Are you sure you want to import the album structure from Piwigo?\nCollections already linked to an album take its public / private setting (and description, if album descriptions are synchronised) from Piwigo, and become collection sets if the album has sub-albums.",
 							"Import", "Cancel")
 						if result == "ok" then
 							LrTasks.startAsyncTask(function()
