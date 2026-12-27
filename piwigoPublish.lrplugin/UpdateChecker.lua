@@ -1,7 +1,7 @@
 --[[
     UpdateChecker.lua
     
-    Auto-update functionality for Piwigo Publisher plugin
+    Auto-update functionality for Piwigo-LRC-Publish-Service
     Checks GitHub Releases API for new versions
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
@@ -133,7 +133,7 @@ function UpdateChecker.checkForUpdates(silent)
         -- Make HTTP request
         local response, headers = LrHttp.get(url, {
             { field = "Accept", value = "application/vnd.github.v3+json" },
-            { field = "User-Agent", value = "PiwigoPublish-Lightroom-Plugin" }
+            { field = "User-Agent", value = "Piwigo-LRC-Publish-Service" }
         })
         
         log:info("UpdateChecker.checkForUpdates - HTTP status: " .. tostring(headers and headers.status))
@@ -214,7 +214,7 @@ function UpdateChecker.checkForUpdates(silent)
             local result = LrDialogs.confirm(
                 LOC "$$$/Piwigo/UpdateChecker/UpdateAvailable=Update Available",
                 string.format(
-                    LOC "$$$/Piwigo/UpdateChecker/ANewVersionPiwigo=A new version of Piwigo Publisher is available!\n\n" ..
+                    LOC "$$$/Piwigo/UpdateChecker/ANewVersionPiwigo=A new version of Piwigo-LRC-Publish-Service is available!\n\n" ..
                     LOC "$$$/Piwigo/UpdateChecker/CurrentVersionS=Current version: %s\n" ..
                     LOC "$$$/Piwigo/UpdateChecker/NewVersionS=New version: %s\n\n" ..
                     LOC "$$$/Piwigo/UpdateChecker/ChangesS=Changes:\n%s\n\n" ..

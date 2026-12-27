@@ -1,6 +1,6 @@
 [Read the English version 🇬🇧](VIDEO-TOOLKIT-USER-GUIDE.md)
 
-# Publier des vidéos avec Piwigo Publisher
+# Publier des vidéos avec Piwigo-LRC-Publish-Service
 
 > **Pour qui** : les utilisateurs de Lightroom Classic qui veulent publier des vidéos dans leur galerie Piwigo, avec leurs photos.
 

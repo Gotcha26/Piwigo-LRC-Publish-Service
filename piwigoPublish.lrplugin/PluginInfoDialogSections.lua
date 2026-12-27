@@ -2,7 +2,7 @@
 
 	PluginInfoDialogSections.lua
 
-	Plugin Manager Dialog Sections for Piwigo Publisher plugin
+	Plugin Manager Dialog Sections for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 
@@ -39,7 +39,7 @@ local GITHUB_URL = "https://github.com/Gotcha26/PiwigoPublish-lrc-plugin"
 -- widens and right-aligned buttons are clipped
 local TEXT_WIDTH = 520       -- text spanning a whole group box
 local RADIO_TEXT_WIDTH = 360 -- radio button label followed by a push button on the same row
-local CREDIT_TEXT_WIDTH = 300 -- left column of the header ("Made in England...")
+local CREDIT_TEXT_WIDTH = 170 -- tagline under the original author's name
 
 -- *************************************************
 -- HELPER FUNCTIONS
@@ -110,7 +110,7 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
         {
             bind_to_object = propertyTable,
             title = LOC "$$$/Piwigo/PluginInfoDialogSections/PlugInfo=Plug-in Info",
-            synopsis = LOC "$$$/Piwigo/PluginInfoDialogSections/PiwigoPublisherPluginVersion=Piwigo Publisher Plugin  •  Version" .. " " .. pluginVersion,
+            synopsis = LOC "$$$/Piwigo/PluginInfoDialogSections/PiwigoPublisherPluginVersion=Piwigo-LRC-Publish-Service  •  Version" .. " " .. pluginVersion,
             fill = 1,
             spacing = f:control_spacing(),
 
@@ -134,7 +134,7 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                             spacing = f:label_spacing(),
 
                             f:static_text {
-                                title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
+                                title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
                                 font = "<system/bold>",
                                 alignment = 'left',
                                 width = 250,
@@ -180,17 +180,6 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                         },
                     },
 
-                    f:row {
-                        f:static_text {
-                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n" ..
-                                LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
-                            font = "<system/small>",
-                            text_color = LrColor(0.5, 0.5, 0.5),
-                            alignment = 'center',
-                            width = CREDIT_TEXT_WIDTH,
-                            height_in_lines = -1,
-                        },
-                    },
                 },
 
                 -- Right column: credits (no outer border — plain column)
@@ -199,11 +188,11 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                     spacing = f:label_spacing(),
                     margin_left = f:dialog_spacing(),
 
-                    -- Developer row
+                    -- Original author row
                     f:row {
                         spacing = f:control_spacing(),
                         f:static_text {
-                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/DeveloperColon=Developer:",
+                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/OriginalAuthorColon=Original author:",
                             width = share 'credit_label_width',
                             alignment = 'right',
                         },
@@ -227,16 +216,27 @@ function PluginInfoDialogSections.sectionsForTopOfDialog(f, propertyTable)
                                     LrHttp.openUrlInBrowser("https://gallery.coastwisesomerset.org.uk/")
                                 end,
                             },
+                            f:row {
+                                f:static_text {
+                                    title = LOC "$$$/Piwigo/PluginInfoDialogSections/MadeEnglandWithCider=Made in England with cider and cheddar cheese in Somerset,\n" ..
+                                        LOC "$$$/Piwigo/PluginInfoDialogSections/LandSummerPeople=the Land of the Summer People.",
+                                    font = "<system/small>",
+                                    text_color = LrColor(0.5, 0.5, 0.5),
+                                    alignment = 'left',
+                                    width = CREDIT_TEXT_WIDTH,
+                                    height_in_lines = -1,
+                                },
+                            },
                         },
                     },
 
                     f:separator { fill_horizontal = 1 },
 
-                    -- Contributor row
+                    -- Maintainer row
                     f:row {
                         spacing = f:control_spacing(),
                         f:static_text {
-                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/ContributorColon=Contributor:",
+                            title = LOC "$$$/Piwigo/PluginInfoDialogSections/MaintainerColon=Maintainer:",
                             width = share 'credit_label_width',
                             alignment = 'right',
                         },

@@ -574,7 +574,9 @@ local function importServicePrelim(propertyTable, thisService, impService)
         end
         pwDetails.user = publishSettings.AP_authUser
     end
-    if publishSettings.LR_exportServiceProviderTitle == "Piwigo Publisher" then
+    if publishSettings.LR_exportServiceProviderTitle == "Piwigo-LRC-Publish-Service"
+        -- #65: former name, still stored in services created before the rename
+        or publishSettings.LR_exportServiceProviderTitle == "Piwigo Publisher" then
         -- this is another instance of this service
         pwDetails.isPiwigo = true
         pwDetails.host = publishSettings.host
@@ -974,7 +976,7 @@ function PWIMportService.selectService(propertyTable)
         }
 
         local dialog = LrDialogs.presentModalDialog({
-            title = LOC "$$$/Piwigo/PWImportService/PiwigoPublisherCloneExisting=Piwigo Publisher - Clone Existing Publish Service",
+            title = LOC "$$$/Piwigo/PWImportService/PiwigoPublisherCloneExisting=Piwigo-LRC-Publish-Service - Clone Existing Publish Service",
             contents = c,
             actionVerb = LOC "$$$/Piwigo/PWImportService/Next=Next",
             cancelVerb = LOC "$$$/Piwigo/PiwigoAPI/Cancel=Cancel",

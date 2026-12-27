@@ -22,7 +22,7 @@
 return {
     LrSdkVersion = 14.3,
     LrSdkMinimumVersion = 6.0,
-    LrPluginName = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
+    LrPluginName = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
     -- typo in PwigoPublish is noted but can't be changed without forcing all services using this plugin to be re-initialised.
     LrToolkitIdentifier = "fiona.boston.PwigoPublish",
     LrMetadataProvider  = 'CustomMetadata.lua',
@@ -32,7 +32,7 @@ return {
     LrShutdownApp = "PluginShutdown.lua",
 
 	LrExportServiceProvider = {
-		title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
+		title = LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
 		file = "PublishServiceProvider.lua",
 	},
 
@@ -45,9 +45,9 @@ return {
     },
     
     LrLibraryMenuItems = {
-        -- Menu items for Library -> Plug In Extras -> Piwigo Publisher
+        -- Menu items for Library -> Plug In Extras -> Piwigo-LRC-Publish-Service
         {        
-            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo Publisher Extra Options",
+            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo-LRC-Publish-Service Extra Options",
             file = "PWExtraOptions.lua",
         },
         

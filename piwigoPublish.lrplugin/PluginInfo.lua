@@ -2,7 +2,7 @@
 
     PluginInfo.lua
     
-    Publish Tasks for Piwigo Publisher plugin
+    Publish Tasks for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 

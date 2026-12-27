@@ -1,8 +1,8 @@
 [Lire la version FR 🇫🇷](LISEZMOI.md)
 
-# PiwigoPublish-lrc-plugin (Gotcha26 fork)
+# Piwigo-LRC-Publish-Service
 
-A Lightroom Classic plugin that publishes your photos and videos to a [Piwigo](https://piwigo.org/) gallery, straight from the Publish Services panel.
+A Lightroom Classic Publish Service that publishes your photos and videos to a [Piwigo](https://piwigo.org/) gallery, straight from the Publish Services panel.
 
 ---
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Installation
 
-1. Download `piwigoPublish-lrplugin-vX.Y.Z.zip` from the [latest release](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases/latest) and unzip it. Do **not** use the "Source code" archives: they are development copies, with update checks disabled.
+1. Download `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` from the [latest release](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases/latest) and unzip it. Do **not** use the "Source code" archives: they are development copies, with update checks disabled.
 2. Quit Lightroom Classic.
 3. **Coming from the original plugin or an earlier version?** Replace your `piwigoPublish.lrplugin` folder with the new one. Your publish services are kept.
 4. **First installation?** Start Lightroom, open *File > Plug-in Manager*, click **Add** and select the `piwigoPublish.lrplugin` folder.
@@ -71,7 +71,7 @@ Republishing a photo replaces it on Piwigo in place: it keeps its Piwigo id, alb
 
 - **With the Lightroom Companion plugin** installed and active on your Piwigo server (the Free edition is enough), the plugin now renames the server file to match its new format right after each republish, and the photo keeps its Piwigo id.
 - **Without it**, photos are still updated as before, and one message at the end of the publish tells you how many photos kept their old extension.
-- **Photos already affected** can be fixed with *Library > Plug-in Extras > Piwigo Publisher Extra Options > Check Image Formats on Piwigo*. It only looks at the photos published by the selected service, lists those whose file extension no longer matches their format, and aligns them on confirmation. It needs the Lightroom Companion plugin.
+- **Photos already affected** can be fixed with *Library > Plug-in Extras > Piwigo-LRC-Publish-Service Extra Options > Check Image Formats on Piwigo*. It only looks at the photos published by the selected service, lists those whose file extension no longer matches their format, and aligns them on confirmation. It needs the Lightroom Companion plugin.
 
 ---
 
@@ -98,7 +98,7 @@ No. It is only needed for the features listed under [Server plugins](#server-plu
 
 ## Credits
 
-PiwigoPublish was created by **Fiona Boston**. This fork is maintained by [Julien Moreau (Gotcha)](https://julien-moreau.fr/).
+Original author: **Fiona Boston**, who created PiwigoPublish. Maintainer of Piwigo-LRC-Publish-Service: [Julien Moreau (Gotcha)](https://julien-moreau.fr/).
 
 Thanks to:
 

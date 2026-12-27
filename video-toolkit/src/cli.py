@@ -37,7 +37,7 @@ from .ui import Colors, OutputFormatter, clear_screen, pause
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="video_toolkit.py",
-        description="Video Toolkit — Local video processing for PiwigoPublish",
+        description="Video Toolkit — Local video processing for Piwigo-LRC-Publish-Service",
     )
     p.add_argument(
         "--mode",
@@ -398,7 +398,7 @@ class InteractiveCLI:
 
     def _print_header(self) -> None:
         print()
-        print(self.c.box_header("VIDEO TOOLKIT — PiwigoPublish", width=70))
+        print(self.c.box_header("VIDEO TOOLKIT — Piwigo-LRC-Publish-Service", width=70))
         print()
 
         # Ligne de statut outils

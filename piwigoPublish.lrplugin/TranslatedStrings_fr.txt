@@ -36,8 +36,8 @@
 "$$$/Piwigo/CustomMetadata/UploadTime=Heure d'envoi"
 
 -- Info
-"$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher"
-"$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Options supplémentaires Piwigo Publisher"
+"$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service"
+"$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Options supplémentaires Piwigo-LRC-Publish-Service"
 "$$$/Piwigo/Info/Status=Statut"
 "$$$/Piwigo/Info/Token=Jeton"
 
@@ -83,11 +83,11 @@
 "$$$/Piwigo/PWExtraOptions/PhotoS=photo(s)"
 "$$$/Piwigo/PWExtraOptions/PhotoSAlbum=photo(s) dans l'album"
 "$$$/Piwigo/PWExtraOptions/PhotoSPiwigoAlbum=photo(s) vers l'album Piwigo \""
-"$$$/Piwigo/PWExtraOptions/PleaseSelectPhoto=Veuillez sélectionner une photo dans une collection du service Piwigo Publisher choisi"
-"$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosCollection=Veuillez sélectionner des photos dans une collection du service Piwigo Publisher choisi"
+"$$$/Piwigo/PWExtraOptions/PleaseSelectPhoto=Veuillez sélectionner une photo dans une collection du Piwigo-LRC-Publish-Service choisi"
+"$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosCollection=Veuillez sélectionner des photos dans une collection du Piwigo-LRC-Publish-Service choisi"
 "$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosResend=Veuillez sélectionner des photos pour renvoyer les métadonnées"
-"$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection=Veuillez sélectionner une collection publiée (et non un ensemble) dans le service Piwigo Publisher choisi."
-"$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection2=Veuillez sélectionner une collection publiée dans le service Piwigo Publisher choisi."
+"$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection=Veuillez sélectionner une collection publiée (et non un ensemble) dans le Piwigo-LRC-Publish-Service choisi."
+"$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection2=Veuillez sélectionner une collection publiée dans le Piwigo-LRC-Publish-Service choisi."
 "$$$/Piwigo/PWExtraOptions/PublishedCollectionSetQuestion=en ensemble de collections publiées ?"
 "$$$/Piwigo/PWExtraOptions/PublishedPhotoSFile=photo(s) publiée(s) ont une extension de fichier qui ne correspond plus à leur format.\n\n"
 "$$$/Piwigo/PWExtraOptions/PwsetalbumcoverTFindPhotoQuestion=PWSetAlbumCover - Impossible de trouver cette photo dans l'ensemble ou les collections - a-t-elle été publiée ?"
@@ -186,7 +186,7 @@
 "$$$/Piwigo/PWImportService/ImagesCloneColon=Images à cloner :"
 "$$$/Piwigo/PWImportService/Next=Suivant"
 "$$$/Piwigo/PWImportService/NoPublishServicesFound=Aucun service de publication trouvé."
-"$$$/Piwigo/PWImportService/PiwigoPublisherCloneExisting=Piwigo Publisher - Cloner un service de publication existant"
+"$$$/Piwigo/PWImportService/PiwigoPublisherCloneExisting=Piwigo-LRC-Publish-Service - Cloner un service de publication existant"
 "$$$/Piwigo/PWImportService/PleaseEnsureSelectedService=Veuillez vous assurer que le service sélectionné est à jour, c.-à-d. qu'aucune photo en attente de publication ne subsiste"
 "$$$/Piwigo/PWImportService/PublishService=service de publication"
 "$$$/Piwigo/PWImportService/PublishServiceCloneComplete=Clonage du service de publication terminé."
@@ -422,9 +422,9 @@
 "$$$/Piwigo/PluginInfoDialogSections/CheckNow=Vérifier maintenant"
 "$$$/Piwigo/PluginInfoDialogSections/CheckUpdatesWhenLightroom=Vérifier les mises à jour au démarrage de Lightroom"
 "$$$/Piwigo/PluginInfoDialogSections/ContactJulienMoreauFr=contact@julien-moreau.fr"
-"$$$/Piwigo/PluginInfoDialogSections/ContributorColon=Contributeur :"
+"$$$/Piwigo/PluginInfoDialogSections/MaintainerColon=Mainteneur :"
 "$$$/Piwigo/PluginInfoDialogSections/DeleteAllSavedSettings=Cela supprimera tous les paramètres enregistrés pour ce plugin.\n\n"
-"$$$/Piwigo/PluginInfoDialogSections/DeveloperColon=Développeur :"
+"$$$/Piwigo/PluginInfoDialogSections/OriginalAuthorColon=Autrice originale :"
 "$$$/Piwigo/PluginInfoDialogSections/DiagnosticLogging=Journalisation de diagnostic"
 "$$$/Piwigo/PluginInfoDialogSections/FionaBoston=Fiona Boston"
 "$$$/Piwigo/PluginInfoDialogSections/FionaFbphotographyUk=fiona@fbphotography.uk"
@@ -450,7 +450,7 @@
 "$$$/Piwigo/PluginInfoDialogSections/YouExperienceProblemEnable=En cas de problème, activez la journalisation ci-dessous et reproduisez le problème.\n"
 "$$$/Piwigo/PluginInfoDialogSections/YouThenShareLog=Vous pourrez ensuite transmettre le journal au support."
 "$$$/Piwigo/PluginInfoDialogSections/Reset=Réinitialiser"
-"$$$/Piwigo/PluginInfoDialogSections/PiwigoPublisherPluginVersion=Plugin Piwigo Publisher  •  Version"
+"$$$/Piwigo/PluginInfoDialogSections/PiwigoPublisherPluginVersion=Plugin Piwigo-LRC-Publish-Service  •  Version"
 
 -- PublishDialogSections
 "$$$/Piwigo/PublishDialogSections/AlbumSummary=Résumé des albums\n"
@@ -569,7 +569,7 @@
 "$$$/Piwigo/PublishTask/Collection=La collection"
 "$$$/Piwigo/PublishTask/CollectionNameReverted=).\nLe nom de la collection a été rétabli."
 "$$$/Piwigo/PublishTask/CollectionNoAssociatedPiwigo=Cette collection n'a aucun album Piwigo associé à supprimer."
-"$$$/Piwigo/PublishTask/CreatedByPiwigoPublisher=créée par le plugin Piwigo Publisher"
+"$$$/Piwigo/PublishTask/CreatedByPiwigoPublisher=créée par le Piwigo-LRC-Publish-Service"
 "$$$/Piwigo/PublishTask/CreatedWithId=créé avec l'ID"
 "$$$/Piwigo/PublishTask/CreatedWithPiwigoCat=créé avec l'ID de catégorie Piwigo"
 "$$$/Piwigo/PublishTask/DeleteAlbum=Supprimer l'album"
@@ -586,7 +586,7 @@
 "$$$/Piwigo/PublishTask/OriginNoTranscode=Origine (sans transcodage)"
 "$$$/Piwigo/PublishTask/OverrideServiceLevelVideo=Remplace le préréglage vidéo du service pour cet album uniquement. 'Utiliser la valeur par défaut du service' conserve le réglage global."
 "$$$/Piwigo/PublishTask/PiwigoAlbumKept=Album Piwigo conservé"
-"$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher est occupé. Veuillez réessayer plus tard."
+"$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service est occupé. Veuillez réessayer plus tard."
 "$$$/Piwigo/PublishTask/PiwigoRenameFailed=Le renommage Piwigo a échoué ("
 "$$$/Piwigo/PublishTask/RenameFailed=Échec du renommage"
 "$$$/Piwigo/PublishTask/SmallP=Petite (480p)"
@@ -631,7 +631,7 @@
 "$$$/Piwigo/PublishTaskImageProcessing/Photos=photos vers"
 "$$$/Piwigo/PublishTaskImageProcessing/PiwigoAlbum=Album Piwigo \""
 "$$$/Piwigo/PublishTaskImageProcessing/PiwigoCatId=, ID de catégorie Piwigo"
-"$$$/Piwigo/PublishTaskImageProcessing/PiwigoPublisherBusyPhotos=Piwigo Publisher est occupé. Les photos à retirer sont conservées dans la collection"
+"$$$/Piwigo/PublishTaskImageProcessing/PiwigoPublisherBusyPhotos=Piwigo-LRC-Publish-Service est occupé. Les photos à retirer sont conservées dans la collection"
 "$$$/Piwigo/PublishTaskImageProcessing/PiwigoapiUpdatemetadataCannotGet=PiwigoAPI:updateMetadata - impossible d'obtenir la liste des tags depuis Piwigo"
 "$$$/Piwigo/PublishTaskImageProcessing/Publishing=Publication de"
 "$$$/Piwigo/PublishTaskImageProcessing/ReasonsPlug=Les raisons figurent dans le journal du plugin. Vous pouvez réessayer avec"
@@ -647,7 +647,7 @@
 "$$$/Piwigo/PublishTaskImageProcessing/PublishPhotosPiwigoCannot3=Publier des photos sur Piwigo - impossible de créer l'album Piwigo pour"
 "$$$/Piwigo/PublishTaskImageProcessing/PublishtaskimageprocessingGetcommentsfrompublishedcollectionCannotFind=PublishTaskImageProcessing.getCommentsFromPublishedCollection - impossible de trouver le publishService"
 "$$$/Piwigo/PublishTaskImageProcessing/CannotConnectPiwigoAt=impossible de se connecter à Piwigo à"
-"$$$/Piwigo/PublishTaskImageProcessing/CheckImageFormatsPiwigo=\"Vérifier les formats d'image sur Piwigo\" depuis Bibliothèque > Extras du plug-in > Options supplémentaires Piwigo Publisher"
+"$$$/Piwigo/PublishTaskImageProcessing/CheckImageFormatsPiwigo=\"Vérifier les formats d'image sur Piwigo\" depuis Bibliothèque > Extras du plug-in > Options supplémentaires Piwigo-LRC-Publish-Service"
 "$$$/Piwigo/PublishTaskImageProcessing/Created=créé"
 "$$$/Piwigo/PublishTaskImageProcessing/MoreSeeLog=de plus, voir le journal)"
 "$$$/Piwigo/PublishTaskImageProcessing/Publishing2=publication"
@@ -662,7 +662,7 @@
 "$$$/Piwigo/Tagset/MostRecentUpload=Envoi le plus récent"
 
 -- Title
-"$$$/FionaBoston/Title=Métadonnées Piwigo Publisher"
+"$$$/FionaBoston/Title=Métadonnées Piwigo-LRC-Publish-Service"
 
 -- UIHelpers
 "$$$/Piwigo/UIHelpers/AlbumAssociationCompatibleWith=\nL'association d'albums est incompatible avec les paramètres personnalisés par album : si elle est activée, ces derniers seront désactivés."
@@ -721,7 +721,7 @@
 "$$$/Piwigo/UIHelpers/PerAlbumCustomSettings=\nLes paramètres personnalisés par album sont incompatibles avec l'association d'albums : si ces paramètres sont activés, l'association d'albums sera désactivée."
 "$$$/Piwigo/UIHelpers/Percent=Pourcentage"
 "$$$/Piwigo/UIHelpers/PiwigoAlbumSettings=Paramètres de l'album Piwigo"
-"$$$/Piwigo/UIHelpers/PiwigoPublisherPlugin=Plugin Piwigo Publisher"
+"$$$/Piwigo/UIHelpers/PiwigoPublisherPlugin=Plugin Piwigo-LRC-Publish-Service"
 "$$$/Piwigo/UIHelpers/PluginVersion=Version du plugin"
 "$$$/Piwigo/UIHelpers/ResizeImage=Redimensionner l'image"
 "$$$/Piwigo/UIHelpers/ResizeMethodColon=Méthode de redimensionnement :"
@@ -752,7 +752,7 @@
 "$$$/Piwigo/UIHelpers/WildcardsMatchesAnyNumber=Caractères génériques : * correspond à un nombre quelconque de caractères, ? correspond à exactement un caractère."
 
 -- UpdateChecker
-"$$$/Piwigo/UpdateChecker/ANewVersionPiwigo=Une nouvelle version de Piwigo Publisher est disponible !\n\n"
+"$$$/Piwigo/UpdateChecker/ANewVersionPiwigo=Une nouvelle version de Piwigo-LRC-Publish-Service est disponible !\n\n"
 "$$$/Piwigo/UpdateChecker/AfterDownloadingColon=Après le téléchargement :\n"
 "$$$/Piwigo/UpdateChecker/ChangesS=Modifications :\n%s\n\n"
 "$$$/Piwigo/UpdateChecker/CouldConnectGithub=Impossible de se connecter à GitHub pour vérifier les mises à jour.\nVeuillez vérifier votre connexion Internet."
@@ -784,7 +784,7 @@
 "$$$/Piwigo/utils/ColltosetTCreateNew=CollToSet - Impossible de créer le nouvel ensemble de collections"
 "$$$/Piwigo/utils/Later=plus tard."
 "$$$/Piwigo/utils/NoCollectionSelected=Aucune collection sélectionnée."
-"$$$/Piwigo/utils/PiwigoPublisherBusyPlease=Piwigo Publisher est occupé. Veuillez réessayer"
+"$$$/Piwigo/utils/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service est occupé. Veuillez réessayer"
 "$$$/Piwigo/utils/SelectedItemPublished=L'élément sélectionné n'est pas une collection publiée."
 
 -- vtk_core

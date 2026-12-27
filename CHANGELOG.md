@@ -8,6 +8,10 @@ The history before the fork belongs to the original project: see [its changelog]
 
 Numbering jumps from 3.0.0 to 100.0.0 on purpose, so that versions of this fork cannot be confused with those of the original project.
 
+### Changed
+
+- New name: Piwigo-LRC-Publish-Service (#65). Fiona Boston is credited as original author.
+
 ### Added
 
 - French interface: the plugin can be translated (#63, not merged yet).

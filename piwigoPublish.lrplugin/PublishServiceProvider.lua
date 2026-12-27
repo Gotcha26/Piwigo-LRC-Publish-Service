@@ -2,7 +2,7 @@
 	
 	PublishServiceProvider.lua
 	
-	Publish Service Provider for Piwigo Publisher plugin
+	Publish Service Provider for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 

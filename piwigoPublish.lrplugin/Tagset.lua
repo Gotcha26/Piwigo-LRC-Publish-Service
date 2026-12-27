@@ -22,7 +22,7 @@
 
 
 return {
-title = LOC "$$$/FionaBoston/Title=Piwigo Publisher Metadata", id = 'PWPTagset',
+title = LOC "$$$/FionaBoston/Title=Piwigo-LRC-Publish-Service Metadata", id = 'PWPTagset',
 items = {
 
         'com.adobe.filename',
