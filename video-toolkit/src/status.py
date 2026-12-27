@@ -146,7 +146,16 @@ class StatusManager:
         variant_path = variant.get("path", "")
         return bool(variant_path) and Path(variant_path).exists()
 
+    def owns_variant(self, path: str | Path) -> bool:
+        """True si ce fichier est une variante produite par le toolkit pour cette source."""
+        return any(v.get("path") == str(path)
+                   for v in self._data.get("variants", {}).values())
+
     # --- Miniature ---
+
+    def owns_thumbnail(self, path: str | Path) -> bool:
+        """True si le poster enregistré est ce fichier, et qu'il existe encore."""
+        return self.get_thumbnail().get("path") == str(path) and Path(path).exists()
 
     def set_thumbnail(self, path: str | Path, size: int, timestamp: str) -> None:
         self._data["thumbnail"] = {
