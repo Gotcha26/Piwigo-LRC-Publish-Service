@@ -63,7 +63,7 @@ local function setAlbumCoverFromSelection(service)
     end
 
     if not useSource then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhoto=Please select a photo in a collection from the selected Piwigo Publisher service", "",
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhoto=Please select a photo in a collection from the selected Piwigo-LRC-Publish-Service", "",
             "warning")
         return false
     end
@@ -151,7 +151,7 @@ local function sendMetadataForSelection(service)
     end
 
     if not useSource then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosCollection=Please select photos in a collection from the selected Piwigo Publisher service", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPhotosCollection=Please select photos in a collection from the selected Piwigo-LRC-Publish-Service", "", "warning")
         return false
     end
 
@@ -334,7 +334,7 @@ local function resyncAlbumWithPiwigo(service)
     end
     if not useCollection then
         LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album",
-            LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection=Please select a published collection (not a collection set) in the selected Piwigo Publisher service.",
+            LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection=Please select a published collection (not a collection set) in the selected Piwigo-LRC-Publish-Service.",
             "warning")
         return false
     end
@@ -745,7 +745,7 @@ local function syncCurrentAlbumSortNow(service)
     end
 
     if not useCollection then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection2=Please select a published collection in the selected Piwigo Publisher service.", "", "warning")
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/PleaseSelectPublishedCollection2=Please select a published collection in the selected Piwigo-LRC-Publish-Service.", "", "warning")
         return false
     end
 
@@ -1181,7 +1181,7 @@ local function main()
         }
 
         LrDialogs.presentModalDialog {
-            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo Publisher Extra Options",
+            title = LOC "$$$/Piwigo/Info/PiwigoPublisherExtraOptions=Piwigo-LRC-Publish-Service Extra Options",
             contents = c,
             actionVerb = LOC "$$$/Piwigo/PWExtraOptions/Close=Close",
             cancelVerb = "< exclude >",

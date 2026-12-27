@@ -2,7 +2,7 @@
 
 	PublishDialogSections.lua
 
-	Publish Dialog Sections for Piwigo Publisher plugin
+	Publish Dialog Sections for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 
@@ -198,7 +198,7 @@ local function prefsDialog(f, propertyTable)
 	local share = LrView.share
 
 	return {
-		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoPublishServiceConfiguration=Piwigo Publish Service Configuration and Settings",
+		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoPublishServiceConfiguration=Piwigo-LRC-Publish-Service Configuration and Settings",
 		bind_to_object = propertyTable,
 		f:group_box {
 			title = LOC "$$$/Piwigo/PublishDialogSections/PublishServiceSetUp=Publish Service Set Up",
@@ -844,7 +844,7 @@ function PublishDialogSections.viewForCollectionSettings(f, propertyTable, info)
 		bind_to_object = propertyTable,
 		f:row {
 			f:static_text {
-				title = LOC "$$$/Piwigo/PublishDialogSections/EntirePiwigoPublishService=For entire Piwigo Publish Service",
+				title = LOC "$$$/Piwigo/PublishDialogSections/EntirePiwigoPublishService=For entire Piwigo-LRC-Publish-Service",
 				alignment = 'left',
 				fill_horizontal = 1,
 			},

@@ -1,6 +1,6 @@
 [Lire la version FR 🇫🇷](VIDEO-TOOLKIT-USER-GUIDE.fr.md)
 
-# Publishing videos with Piwigo Publisher
+# Publishing videos with Piwigo-LRC-Publish-Service
 
 > **Who this is for**: Lightroom Classic users who want to publish videos to their Piwigo gallery alongside photos.
 

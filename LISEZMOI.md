@@ -1,8 +1,8 @@
 [Read the EN version 🇬🇧](README.md)
 
-# PiwigoPublish-lrc-plugin (fork Gotcha26)
+# Piwigo-LRC-Publish-Service
 
-Un plugin Lightroom Classic qui publie vos photos et vidéos vers une galerie [Piwigo](https://fr.piwigo.org/), directement depuis le panneau Services de publication.
+Un service de publication pour Lightroom Classic qui publie vos photos et vidéos vers une galerie [Piwigo](https://fr.piwigo.org/), directement depuis le panneau Services de publication.
 
 ---
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Installation
 
-1. Téléchargez `piwigoPublish-lrplugin-vX.Y.Z.zip` depuis la [dernière version publiée](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases/latest) et décompressez-le. N'utilisez **pas** les archives « Source code » : ce sont des copies de développement, sans vérification des mises à jour.
+1. Téléchargez `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` depuis la [dernière version publiée](https://github.com/Gotcha26/PiwigoPublish-lrc-plugin/releases/latest) et décompressez-le. N'utilisez **pas** les archives « Source code » : ce sont des copies de développement, sans vérification des mises à jour.
 2. Quittez Lightroom Classic.
 3. **Vous venez du plugin d'origine ou d'une version antérieure ?** Remplacez votre dossier `piwigoPublish.lrplugin` par le nouveau. Vos services de publication sont conservés.
 4. **Première installation ?** Lancez Lightroom, ouvrez *Fichier > Gestionnaire de modules externes*, cliquez sur **Ajouter** et sélectionnez le dossier `piwigoPublish.lrplugin`.
@@ -71,7 +71,7 @@ Republier une photo la remplace sur Piwigo : elle conserve son identifiant Piwig
 
 - **Avec le plugin *Lightroom Companion*** installé et actif sur votre serveur (l'édition Free suffit), le fichier serveur est renommé selon son nouveau format juste après chaque republication, et la photo garde son identifiant Piwigo.
 - **Sans lui**, les photos sont mises à jour comme d'habitude, et un message en fin de publication indique combien ont gardé leur ancienne extension.
-- **Les photos déjà concernées** se corrigent avec *Library > Plug-in Extras > Piwigo Publisher Extra Options > Check Image Formats on Piwigo* (intitulés de la version anglaise). La commande n'examine que les photos publiées par le service sélectionné, liste celles dont l'extension ne correspond plus au format, puis les aligne après confirmation. Elle nécessite *Lightroom Companion*.
+- **Les photos déjà concernées** se corrigent avec *Library > Plug-in Extras > Piwigo-LRC-Publish-Service Extra Options > Check Image Formats on Piwigo* (intitulés de la version anglaise). La commande n'examine que les photos publiées par le service sélectionné, liste celles dont l'extension ne correspond plus au format, puis les aligne après confirmation. Elle nécessite *Lightroom Companion*.
 
 ---
 
@@ -98,7 +98,7 @@ Non. Il ne sert qu'aux fonctions listées dans [Plugins serveur](#plugins-serveu
 
 ## Crédits
 
-PiwigoPublish a été créé par **Fiona Boston**. Ce fork est maintenu par [Julien Moreau (Gotcha)](https://julien-moreau.fr/).
+Autrice originale : **Fiona Boston**, créatrice de PiwigoPublish. Mainteneur de Piwigo-LRC-Publish-Service : [Julien Moreau (Gotcha)](https://julien-moreau.fr/).
 
 Merci à :
 

@@ -1720,7 +1720,7 @@ end
 function utils.pwBusyMessage(callingFunction, displayFunction)
     -- display Piwigo Busy message
 
-    LrDialogs.message(LOC "$$$/Piwigo/utils/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try" .. " " .. displayFunction .. " " .. LOC "$$$/Piwigo/utils/Later=later.")
+    LrDialogs.message(LOC "$$$/Piwigo/utils/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try" .. " " .. displayFunction .. " " .. LOC "$$$/Piwigo/utils/Later=later.")
 end
 
 -- *************************************************

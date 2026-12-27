@@ -2,7 +2,7 @@
 
     PublishTaskImageProcessing.lua
 
-    Publish Tasks for image processing for Piwigo Publisher plugin
+    Publish Tasks for image processing for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2026 Fiona Boston <fiona@fbphotography.uk>.
 
@@ -907,16 +907,16 @@ function PublishTaskImageProcessing.processRenderedPhotos(functionContext, expor
     local stats = propertyTable._formatAlignStats or { unsupported = 0, failed = 0 }
     propertyTable._formatAlignStats = nil
     local formatUnsupported, formatFailed = stats.unsupported, stats.failed
-    local checkCommand =LOC "$$$/Piwigo/PublishTaskImageProcessing/CheckImageFormatsPiwigo=\"Check Image Formats on Piwigo\" from Library > Plug-in Extras > Piwigo Publisher Extra Options"
+    local checkCommand =LOC "$$$/Piwigo/PublishTaskImageProcessing/CheckImageFormatsPiwigo=\"Check Image Formats on Piwigo\" from Library > Plug-in Extras > Piwigo-LRC-Publish-Service Extra Options"
     if formatUnsupported > 0 then
-        LrDialogs.message(LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
+        LrDialogs.message(LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
             formatUnsupported .. " " .. LOC "$$$/Piwigo/PublishTaskImageProcessing/PhotoSChangedFormat=photo(s) changed format (e.g. PNG to JPEG) but their file on Piwigo still has the old extension.\n\n" ..
             LOC "$$$/Piwigo/PublishTaskImageProcessing/InstallUpdateLightroomCompanion=Install or update the Lightroom Companion plugin on your Piwigo server (Free edition is enough)," .. " " ..
             LOC "$$$/Piwigo/PublishTaskImageProcessing/ThenRun=then run" .. " " .. checkCommand .. ".",
             "info")
     end
     if formatFailed > 0 then
-        LrDialogs.message(LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo Publisher",
+        LrDialogs.message(LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
             formatFailed .. " " .. LOC "$$$/Piwigo/PublishTaskImageProcessing/PhotoSChangedFormat2=photo(s) changed format, but the Lightroom Companion could not rename their file on Piwigo.\n\n" ..
             LOC "$$$/Piwigo/PublishTaskImageProcessing/ReasonsPlug=The reasons are in the plug-in log file. You can retry with" .. " " .. checkCommand .. ".",
             "warning")
@@ -1036,7 +1036,7 @@ function PublishTaskImageProcessing.deletePhotosFromPublishedCollection(publishS
     if not busyToken then
         log:info("PublishTaskImageProcessing.deletePhotosFromPublishedCollection - still busy after 10 min, " ..
             "photos left pending deletion")
-        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTaskImageProcessing/PiwigoPublisherBusyPhotos=Piwigo Publisher is busy. The photos to remove are kept in the collection" .. " " ..
+        LrErrors.throwUserError(LOC "$$$/Piwigo/PublishTaskImageProcessing/PiwigoPublisherBusyPhotos=Piwigo-LRC-Publish-Service is busy. The photos to remove are kept in the collection" .. " " ..
             LOC "$$$/Piwigo/PublishTaskImageProcessing/RemovedAt=and will be removed at the next publish.")
         return nil
     end

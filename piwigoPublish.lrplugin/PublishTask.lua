@@ -2,7 +2,7 @@
 
     PublishTask.lua
 
-    Publish Tasks for Piwigo Publisher plugin
+    Publish Tasks for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 
@@ -343,7 +343,7 @@ function PublishTask.viewForCollectionSettings(f, publishSettings, info)
     if string.sub(thisName, 1, 1) == "[" and string.sub(thisName, -1) == "]" then
         LrDialogs.message(
             LOC "$$$/Piwigo/PublishTask/EditPiwigoAlbum=Edit Piwigo Album",
-            LOC "$$$/Piwigo/PublishTask/CannotEditSpecialCollection=Cannot edit special collection" .. " " .. thisName .. " " .. LOC "$$$/Piwigo/PublishTask/CreatedByPiwigoPublisher=created by Piwigo Publisher plugin",
+            LOC "$$$/Piwigo/PublishTask/CannotEditSpecialCollection=Cannot edit special collection" .. " " .. thisName .. " " .. LOC "$$$/Piwigo/PublishTask/CreatedByPiwigoPublisher=created by Piwigo-LRC-Publish-Service",
             "info"
         )
         return false
@@ -407,7 +407,7 @@ function PublishTask.updateCollectionSettings(publishSettings, info)
     log:info("PublishTask.updateCollectionSettings")
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try later.")
     end
 
     local callStatus = {
@@ -537,7 +537,7 @@ function PublishTask.updateCollectionSetSettings(publishSettings, info)
     local serviceId = publishService.localIdentifier
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try later.")
     end
     local callStatus = {
         status = false,
@@ -636,7 +636,7 @@ function PublishTask.reparentPublishedCollection(publishSettings, info)
     local serviceId = publishService.localIdentifier
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try later.")
     end
 
     -- check for special collection and prevent change if so
@@ -737,7 +737,7 @@ function PublishTask.renamePublishedCollection(publishSettings, info)
             callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/NoAlbumFoundPiwigo=no album found on Piwigo"
         else
             if PWStatusManager.isPiwigoBusy() then
-                callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later."
+                callStatus.statusMsg = LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try later."
             else
                 callStatus = PiwigoAPI.pwCategoriesSetinfo(publishSettings, info, metaData)
             end
@@ -844,7 +844,7 @@ function PublishTask.deletePublishedCollection(publishSettings, info)
     local serviceState = PWStatusManager.getServiceState(publishService)
     if PWStatusManager.isPiwigoBusy() then
         -- pwigo processing another request - throw error
-        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo Publisher is busy. Please try later.")
+        error(LOC "$$$/Piwigo/PublishTask/PiwigoPublisherBusyPlease=Piwigo-LRC-Publish-Service is busy. Please try later.")
     end
 
     -- called for both collections and collectionsets

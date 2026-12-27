@@ -65,7 +65,7 @@ jobs:
       - name: Build zip
         run: |
           rsync -a --exclude tests --exclude __pycache__ video-toolkit/ piwigoPublish.lrplugin/video-toolkit/
-          ZIP="piwigoPublish-lrplugin-$TAG.zip"
+          ZIP="Piwigo-LRC-Publish-Service-$TAG.zip"
           zip -rq "$ZIP" piwigoPublish.lrplugin -x '*/.DS_Store' '*/CLAUDE.md' '*/.i18n_kit.json'
           if unzip -Z1 "$ZIP" | grep -v '^piwigoPublish\.lrplugin/'; then
             echo "::error::zip contains entries outside piwigoPublish.lrplugin/"

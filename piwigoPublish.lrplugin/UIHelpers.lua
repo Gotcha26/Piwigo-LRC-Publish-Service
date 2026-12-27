@@ -2,7 +2,7 @@
 
 	UIHelpers.lua
 
-	UI Helper Functions for Piwigo Publisher plugin
+	UI Helper Functions for Piwigo-LRC-Publish-Service
 
     Copyright (C) 2024 Fiona Boston <fiona@fbphotography.uk>.
 
@@ -65,7 +65,7 @@ function UIHelpers.createPluginHeader(f, share, iconPath, pluginVersion)
 			f:row {
 				f:spacer { width = INDENT_PIXELS },
 				f:static_text {
-					title = LOC "$$$/Piwigo/UIHelpers/PiwigoPublisherPlugin=Piwigo Publisher Plugin",
+					title = LOC "$$$/Piwigo/UIHelpers/PiwigoPublisherPlugin=Piwigo-LRC-Publish-Service",
 					font = "<system/bold>",
 					alignment = 'left',
 					width = share 'labelWidth',
