@@ -515,10 +515,9 @@ function PublishTaskImageProcessing.processRenderedPhotos(functionContext, expor
 
     if utils.nilOrEmpty(checkCats) or not (albumId) then
         -- create missing album on piwigo (may happen if album is deleted directly on Piwigo rather than via this plugin, or if smartcollectionimport is run)
-        local metaData = {}
+        -- #59: with the visibility of the collection (of its set for a special collection)
+        local metaData = PiwigoAPI.newAlbumMetaData(albumName, parentID, effectiveCollectionSettings)
         callStatus = {}
-        metaData.name = albumName
-        metaData.parentCat = parentID
         callStatus = PiwigoAPI.pwCategoriesAdd(propertyTable, publishedCollection, metaData, callStatus)
         if callStatus.status then
             -- reset album id to newly created one
