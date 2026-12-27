@@ -61,7 +61,7 @@ Changer seulement l'ordre des photos ne déclenche aucun envoi vers Piwigo. Apr�
    - avec une licence Pro de ***Lightroom Companion*** : dans les réglages du service de publication, utilisez **Server Info > Enable Video Support** ;
    - sinon : dans `local/config/config.inc.php`, mettez `$conf['upload_form_all_types'] = true;` et ajoutez les extensions vidéo (comme `mp4`) à `$conf['file_ext']`.
 2. Pour lire les vidéos dans la galerie sans licence Pro, installez le plugin ***VideoJS*** sur Piwigo.
-3. Facultatif : pour compresser les vidéos avant envoi, mettez en place le ***Video Toolkit*** fourni avec le plugin. Il nécessite Python et FFmpeg : voir son [guide d'installation](video-toolkit/INSTALL.md) et son [guide d'utilisation](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.md) (en anglais).
+3. Facultatif : pour compresser les vidéos avant envoi, mettez en place le ***Video Toolkit*** fourni avec le plugin. Il nécessite Python et FFmpeg : voir son [guide d'installation](video-toolkit/INSTALL.md) et son [guide d'utilisation](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.fr.md).
 
 ---
 

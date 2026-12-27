@@ -1,0 +1,27 @@
+# Runs the same checks as the release, on every pull request: a failing test shows up
+# before the release day.
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check Lua sources and tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit
+          for f in piwigoPublish.lrplugin/*.lua; do
+            luajit -b "$f" "$RUNNER_TEMP/check.bc" || { echo "::error file=$f::Lua syntax error"; exit 1; }
+          done
+          for t in tests/lua/test_*.lua; do
+            luajit "$t" || { echo "::error file=$t::test failed"; exit 1; }
+          done

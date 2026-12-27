@@ -58,7 +58,9 @@ jobs:
           for f in piwigoPublish.lrplugin/*.lua; do
             luajit -b "$f" "$RUNNER_TEMP/check.bc" || { echo "::error file=$f::Lua syntax error"; exit 1; }
           done
-          luajit tests/lua/test_update_checker.lua
+          for t in tests/lua/test_*.lua; do
+            luajit "$t" || { echo "::error file=$t::test failed"; exit 1; }
+          done
 
       - name: Build zip
         run: |
