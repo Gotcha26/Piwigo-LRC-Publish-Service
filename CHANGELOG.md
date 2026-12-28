@@ -4,7 +4,7 @@ This file lists the changes of this fork. Full details are in the [release notes
 
 The history before the fork belongs to the original project: see [its changelog](https://github.com/Piwigo/PiwigoPublish-lrc-plugin/blob/v20260920.36/CHANGELOG.md), up to version `20260920.36`, the starting point of this fork.
 
-## [100.0.0] - unreleased
+## [100.0.0] - 2026-12-28
 
 Numbering jumps from 3.0.0 to 100.0.0 on purpose, so that versions of this fork cannot be confused with those of the original project.
 

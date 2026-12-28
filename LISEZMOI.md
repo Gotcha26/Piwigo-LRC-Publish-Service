@@ -1,38 +1,72 @@
 [Read the EN version 🇬🇧](README.md)
 
-# Piwigo-LRC-Publish-Service
+<p align="center">
+<img src="docs/images/logo.png" width="110" alt="Logo Piwigo-LRC-Publish-Service">
+</p>
 
-Un service de publication pour Lightroom Classic qui publie vos photos et vidéos vers une galerie [Piwigo](https://fr.piwigo.org/), directement depuis le panneau Services de publication.
+<h1 align="center">Piwigo-LRC-Publish-Service</h1>
+
+<p align="center"><i>Ne quittez plus Lightroom pour poster votre contenu !</i></p>
+
+**Piwigo-LRC-Publish-Service** est un service de publication pour Lightroom Classic qui publie vos photos et vidéos vers une galerie [Piwigo](https://fr.piwigo.org/), sans avoir à ouvrir ce dernier. Pratique !
+
 
 ---
 
 ## À propos de ce fork
 
-Ce projet est un fork indépendant de [Piwigo/PiwigoPublish-lrc-plugin](https://github.com/Piwigo/PiwigoPublish-lrc-plugin), créé par Fiona Boston. Il s'en est séparé en octobre 2026, à partir de la version `20260920.36`. Il a ses propres versions, sa propre numérotation et son propre suivi des problèmes : signalez les soucis rencontrés avec ce fork [ici](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/issues), et non au projet d'origine.
+> Ce projet est un fork indépendant de [Piwigo/PiwigoPublish-lrc-plugin](https://github.com/Piwigo/PiwigoPublish-lrc-plugin), créé par Fiona Boston. Il s'en est séparé en octobre 2026, à partir de la version `20260920.36`. Il a ses propres versions, sa propre numérotation et son propre suivi des problèmes : signalez les soucis rencontrés avec ce fork [ici](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/issues), et non au projet d'origine.
 
-Il ajoute au plugin d'origine :
+Par rapport au plugin d'origine (version 3.0.3, décembre 2026) :
 
-- **La publication de vidéos**, avec compression facultative avant envoi (voir [Publier des vidéos](#publier-des-vidéos)).
+- **La publication de vidéos**, avec compression facultative (VTK) avant envoi vers le plugin pour Piwigo : Lightroom Companion (voir [Publier des vidéos](#publier-des-vidéos)).
+- **Votre langue** : l'interface est traduisible, et le français est déjà inclus (voir [Langues](#langues)).
+- **Un album privé reste privé** : un nouvel album garde la visibilité réglée sur sa collection, au lieu de reprendre d'abord celle de son album parent.
+- **Aucune clé API à créer** : connectez-vous avec votre identifiant et votre mot de passe Piwigo comme d'habitude.
 - **Des changements de format propres** : republiez un PNG en JPEG, le fichier sur le serveur suit (voir [Changer le format d'export](#changer-le-format-dexport-dun-service-publié)).
-- **Un journal plus sûr** : votre mot de passe et vos jetons de session y sont masqués.
+- **Des tests automatiques** passent sur chaque changement avant son intégration.
 
-```mermaid
-flowchart LR
-    LR["Lightroom Classic<br/>+ ce plugin"] -->|API web de Piwigo| PW["Votre galerie Piwigo"]
-    VT["Video Toolkit<br/>(facultatif, local)"] -.->|compresse les vidéos| LR
-    LC["Lightroom Companion<br/>(plugin serveur)"] -.->|vidéo, changements de format| PW
-```
+---
+
+## Visuels
+
+<sub>Cliquez sur une capture pour l'agrandir.</sub>
+
+<p align="center">
+<a href="docs/images/fr/gestion-fr.png"><img src="docs/images/fr/gestion-fr.png" width="600" alt="Gestionnaire de modules externes"></a><br>
+<sub>Gestionnaire de modules externes</sub>
+</p>
+
+| Plusieurs services à la fois | Options supplémentaires | Connexion à la galerie |
+| :---: | :---: | :---: |
+| [![Plusieurs services à la fois](docs/images/fr/multiservices-fr.png)](docs/images/fr/multiservices-fr.png) | [![Options supplémentaires](docs/images/fr/options-sup-fr.png)](docs/images/fr/options-sup-fr.png) | [![Connexion à la galerie](docs/images/fr/config-1-fr.png)](docs/images/fr/config-1-fr.png) |
+| **Albums, métadonnées et mots-clés** | **Association d'albums et synchronisation** | **Paramètres vidéo** |
+| [![Albums, métadonnées et mots-clés](docs/images/fr/config-2-fr.png)](docs/images/fr/config-2-fr.png) | [![Association d'albums et synchronisation](docs/images/fr/config-3-fr.png)](docs/images/fr/config-3-fr.png) | [![Paramètres vidéo](docs/images/fr/config-4-fr.png)](docs/images/fr/config-4-fr.png) |
+
+<p align="center"><sub>Cliquez sur une capture pour l'agrandir.</sub></p>
 
 ---
 
 ## Installation
 
 1. Téléchargez `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` depuis la [dernière version publiée](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases/latest) et décompressez-le. N'utilisez **pas** les archives « Source code » : ce sont des copies de développement, sans vérification des mises à jour.
-2. Quittez Lightroom Classic.
-3. **Vous venez du plugin d'origine ou d'une version antérieure ?** Remplacez votre dossier `piwigoPublish.lrplugin` par le nouveau. Vos services de publication sont conservés.
+2. Quittez Lightroom Classic s'il était ouvert.
+3. **Vous venez du plugin d'origine ou d'une version antérieure ?** Remplacez votre dossier `piwigoPublish.lrplugin` par le nouveau. Vos services de publication **sont** conservés. Si vous venez du plugin d'origine en 3.x, qui se connecte avec une clé API, il se peut que vous deviez ressaisir identifiant et mot de passe dans les réglages du service.
 4. **Première installation ?** Lancez Lightroom, ouvrez *Fichier > Gestionnaire de modules externes*, cliquez sur **Ajouter** et sélectionnez le dossier `piwigoPublish.lrplugin`.
 
 Il vous faut une galerie Piwigo et un compte **webmestre** sur celle-ci.
+
+---
+
+## Langues
+
+Le service de publication suit la langue de Lightroom Classic. L'anglais et le français sont inclus, et il peut être traduit dans toute autre langue proposée par Lightroom :
+
+1. Dans le dossier `piwigoPublish.lrplugin`, copiez `TranslatedStrings_en.txt` sous le nom `TranslatedStrings_xx.txt`, où `xx` est le code de la langue (`de`, `es`, `it`…).
+2. Traduisez le texte à droite de chaque `=`, sans toucher aux clés à gauche.
+3. Relancez Lightroom.
+
+Les nouvelles traductions sont les bienvenues : [ouvrez une demande](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/issues) avec votre fichier ou demande.
 
 ---
 
@@ -58,10 +92,10 @@ Changer seulement l'ordre des photos ne déclenche aucun envoi vers Piwigo. Apr�
 ### Publier des vidéos
 
 1. Faites accepter les vidéos par votre serveur Piwigo :
-   - avec une licence Pro de ***Lightroom Companion*** : dans les réglages du service de publication, utilisez **Server Info > Enable Video Support** ;
+   - avec une licence Pro de ***Lightroom Companion*** : dans les réglages du service de publication, utilisez **Infos serveur > Activer la prise en charge vidéo** ;
    - sinon : dans `local/config/config.inc.php`, mettez `$conf['upload_form_all_types'] = true;` et ajoutez les extensions vidéo (comme `mp4`) à `$conf['file_ext']`.
 2. Pour lire les vidéos dans la galerie sans licence Pro, installez le plugin ***VideoJS*** sur Piwigo.
-3. Facultatif : pour compresser les vidéos avant envoi, mettez en place le ***Video Toolkit*** fourni avec le plugin. Il nécessite Python et FFmpeg : voir son [guide d'installation](video-toolkit/INSTALL.md) et son [guide d'utilisation](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.fr.md).
+3. Facultatif : pour compresser les vidéos avant envoi, mettez en place le ***Video Toolkit*** fourni avec le service de publication. Il nécessite Python et FFmpeg : voir son [guide d'installation](video-toolkit/INSTALL.md) et son [guide d'utilisation](video-toolkit/VIDEO-TOOLKIT-USER-GUIDE.fr.md).
 
 ---
 
@@ -71,13 +105,13 @@ Republier une photo la remplace sur Piwigo : elle conserve son identifiant Piwig
 
 - **Avec le plugin *Lightroom Companion*** installé et actif sur votre serveur (l'édition Free suffit), le fichier serveur est renommé selon son nouveau format juste après chaque republication, et la photo garde son identifiant Piwigo.
 - **Sans lui**, les photos sont mises à jour comme d'habitude, et un message en fin de publication indique combien ont gardé leur ancienne extension.
-- **Les photos déjà concernées** se corrigent avec *Library > Plug-in Extras > Piwigo-LRC-Publish-Service Extra Options > Check Image Formats on Piwigo* (intitulés de la version anglaise). La commande n'examine que les photos publiées par le service sélectionné, liste celles dont l'extension ne correspond plus au format, puis les aligne après confirmation. Elle nécessite *Lightroom Companion*.
+- **Les photos déjà concernées** se corrigent avec *Bibliothèque > Extras du plug-in > Options supplémentaires Piwigo-LRC-Publish-Service > Vérifier les formats d'image sur Piwigo*. La commande n'examine que les photos publiées par le service sélectionné, liste celles dont l'extension ne correspond plus au format, puis les aligne après confirmation. Elle nécessite *Lightroom Companion*.
 
 ---
 
 ## Partager le journal dans un rapport de bogue
 
-Le journal du plugin (`PiwigoPublishPlugin.log`) masque (`****`) votre mot de passe Piwigo, le `pwg_token` et les cookies de session avant d'écrire les requêtes, paramètres, en-têtes ou réponses du serveur.
+Le journal du service de publication (`PiwigoPublishPlugin.log`) masque (`****`) votre mot de passe Piwigo, le `pwg_token` et les cookies de session avant d'écrire les requêtes, paramètres, en-têtes ou réponses du serveur.
 
 **Les journaux écrits par des versions antérieures peuvent contenir votre mot de passe en clair** (il était consigné lorsqu'une connexion échouait). Supprimez l'ancien fichier avant de le partager, ou vérifiez-le et retirez toute ligne `password=...`. Son emplacement :
 

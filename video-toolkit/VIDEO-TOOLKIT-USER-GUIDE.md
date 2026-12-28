@@ -8,10 +8,19 @@
 
 ## How it works
 
-```
-Lightroom Classic ──► photos ─────────────────────────────► Piwigo gallery
-                 └──► videos ──► Video Toolkit (optional) ──►
-                                 Python + FFmpeg, on your computer
+```mermaid
+flowchart LR
+    subgraph PC["Your computer"]
+        LR["Lightroom Classic<br/>+ Publish Service"]
+        VT["Video Toolkit (optional)<br/>Python + FFmpeg"]
+    end
+    subgraph SRV["Your server"]
+        PW["Piwigo gallery"]
+        LC["Lightroom Companion<br/>(optional)"]
+    end
+    LR -->|photos and videos| PW
+    LR <-.->|videos to compress| VT
+    LC -.->|Pro licence: poster, details, player| PW
 ```
 
 Videos can be published as they are. The **Video Toolkit** is optional: it compresses them on your computer before upload and creates their poster image.
@@ -39,6 +48,8 @@ A Pro licence is **not** needed to publish videos.
 
 ### On your computer (for the Video Toolkit only)
 
+The Video Toolkit comes with the Publish Service. You only need to install the tools it uses:
+
 | Tool | Why | Download |
 | --- | --- | --- |
 | **Python 3.8+** | Runs the Video Toolkit | [python.org](https://www.python.org/downloads/) |
@@ -60,6 +71,10 @@ For macOS, Linux and manual installation, see [INSTALL.md](INSTALL.md).
 ## Settings in Lightroom
 
 Open the publish service settings (right-click the service, **Edit Settings**) and go to **Video Settings**.
+
+![Video settings in Lightroom](../docs/images/fr/config-4-fr.png)
+
+_Taken with the French interface._
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -97,8 +112,8 @@ Ticking **Enable Video Toolkit** checks the tools right away. **Check Tools...**
 
 ## When you click Publish
 
-1. The plugin checks whether your server accepts videos. If it does not, a message explains why and the photos are still published.
-2. With the Video Toolkit, a message announces the processing. **Lightroom may appear frozen** until it ends. HDR videos are converted to standard colours, which can take several minutes each.
+1. The Publish Service checks whether your server accepts videos. If it does not, a message explains why and the photos are still published.
+2. With the Video Toolkit, a message announces the processing. **Lightroom may appear frozen** until it ends. HDR videos are converted to standard colours (except with the Origin preset), which can take several minutes each.
 3. Videos larger than the server upload limit are sent in pieces. Without Lightroom Companion, that limit is unknown and 2 MB is assumed.
 4. With Lightroom Companion Pro, the poster and video details are sent too.
 
