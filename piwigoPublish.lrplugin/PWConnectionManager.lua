@@ -36,6 +36,9 @@ How:
 - a session is only reused with the same password (MD5 fingerprint), so a wrong password typed in
   the dialog is never hidden by a still-valid session;
 - sessions and the lock are wiped at plugin start and at Lightroom shutdown.
+
+None of this applies to a publish service that authenticates with an API key (#75): each request
+carries the key, Piwigo creates no session. ensureConnection and renew hand over to PiwigoAPI.login.
 ]]
 
 local PWConnectionManager = {}
@@ -165,6 +168,10 @@ end
 -- *************************************************
 -- connected propertyTable on return, or false. Logs in only when no shared session is usable.
 function PWConnectionManager.ensureConnection(pt)
+    -- #75: an API key has no session to share, no login to serialise
+    if PiwigoAPI.usesApiKey(pt) then
+        return PiwigoAPI.login(pt)
+    end
     if utils.nilOrEmpty(pt.host) or utils.nilOrEmpty(pt.userName) or utils.nilOrEmpty(pt.userPW) then
         log:info("PWConnectionManager.ensureConnection - missing host, username or password")
         return false
@@ -226,6 +233,12 @@ end
 -- after a 401 / rejected token: drop the failed session (unless already replaced) and reconnect,
 -- reusing a newer session if another task has one
 function PWConnectionManager.renew(pt, failedCookie)
+    -- #75: with an API key there is nothing to renew: check the key again (one getStatus), which
+    -- tells the user when Piwigo no longer accepts it
+    if PiwigoAPI.usesApiKey(pt) then
+        PiwigoAPI.forgetApiKeyCheck(pt)
+        return PiwigoAPI.login(pt)
+    end
     PWConnectionManager.invalidate(pt, failedCookie or pt.cookieHeader)
     pt.Connected = false
     return PWConnectionManager.ensureConnection(pt)

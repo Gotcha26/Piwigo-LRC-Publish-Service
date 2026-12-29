@@ -58,6 +58,10 @@ return {
 		{ key = 'host',                    default = '' },
 		{ key = "userName",                default = '' },
 		{ key = "userPW",                  default = '' },
+		-- #75: "apikey" or "password"; empty = service saved before the choice existed (see PiwigoAPI.authMode)
+		{ key = "PWP_authMode",            default = '' },
+		-- the user's personal API key, "ID:secret" (same setting name as the upstream plugin)
+		{ key = "PWP_apiKey",              default = '' },
 		{ key = "KwFullHierarchy",         default = true },
 		{ key = "KwSynonyms",              default = true },
 		{ key = "mdTitle",                 default = "{{title}}" },
