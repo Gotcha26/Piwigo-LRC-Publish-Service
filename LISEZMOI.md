@@ -68,7 +68,7 @@ Un service de publication se connecte à Piwigo de l'une de ces deux façons, au
 Pour se connecter avec une clé :
 
 1. Dans les réglages du service de publication, saisissez l'adresse de votre galerie et cliquez sur **Obtenir une clé d'API...** : votre profil Piwigo s'ouvre dans le navigateur.
-2. Dans **Clés d'API**, créez une clé et choisissez sa durée de validité.
+2. Dans **Clés API**, créez une clé et choisissez sa durée de validité.
 3. Piwigo affiche l'**identifiant** et le **secret** de la nouvelle clé. Copiez chacun dans son champ dans Lightroom. Le secret n'est affiché qu'une fois.
 4. Cliquez sur **Tester la connexion**. Le nom d'utilisateur est lu dans la clé.
 
