@@ -22,7 +22,7 @@ Par rapport au plugin d'origine (version 3.0.3, décembre 2026) :
 - **La publication de vidéos**, avec compression facultative (VTK) avant envoi vers le plugin pour Piwigo : Lightroom Companion (voir [Publier des vidéos](#publier-des-vidéos)).
 - **Votre langue** : l'interface est traduisible, et le français est déjà inclus (voir [Langues](#langues)).
 - **Un album privé reste privé** : un nouvel album garde la visibilité réglée sur sa collection, au lieu de reprendre d'abord celle de son album parent.
-- **La connexion de votre choix** : avec une clé d'API personnelle ou avec votre identifiant et votre mot de passe Piwigo (voir [Se connecter](#se-connecter)).
+- **La connexion de votre choix** : avec une clé d'API personnelle ou avec votre identifiant et votre mot de passe Piwigo, et avec un compte administrateur, pas seulement le webmestre (voir [Se connecter](#se-connecter)).
 - **Des changements de format propres** : republiez un PNG en JPEG, le fichier sur le serveur suit (voir [Changer le format d'export](#changer-le-format-dexport-dun-service-publié)).
 - **Des tests automatiques** passent sur chaque changement avant son intégration.
 
@@ -54,7 +54,7 @@ Par rapport au plugin d'origine (version 3.0.3, décembre 2026) :
 3. **Vous venez du plugin d'origine ou d'une version antérieure ?** Remplacez votre dossier `piwigoPublish.lrplugin` par le nouveau. Vos services de publication **sont** conservés. Si vous venez du plugin d'origine en 3.x, qui se connecte avec une clé d'API, la clé enregistrée dans votre service de publication est utilisée telle quelle.
 4. **Première installation ?** Lancez Lightroom, ouvrez *Fichier > Gestionnaire de modules externes*, cliquez sur **Ajouter** et sélectionnez le dossier `piwigoPublish.lrplugin`.
 
-Il vous faut une galerie Piwigo et un compte **webmestre** sur celle-ci.
+Il vous faut une galerie Piwigo et un compte **administrateur** ou **webmestre** sur celle-ci.
 
 ---
 
@@ -74,7 +74,7 @@ Pour se connecter avec une clé :
 
 Quand une clé expire ou est révoquée, Piwigo la refuse et le plugin vous le dit : créez une nouvelle clé et saisissez-la dans les réglages du service.
 
-Une clé donne les droits de son compte, pas davantage : publier demande un compte webmestre.
+Une clé donne les droits de son compte, pas davantage. Publier demande un compte administrateur ou webmestre. Les compléments de *Lightroom Companion* (détails des vidéos, alignement du format, ordre des photos) sont réservés au webmestre par ce plugin.
 
 ---
 

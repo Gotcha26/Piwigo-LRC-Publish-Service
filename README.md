@@ -21,7 +21,7 @@ Compared with the original plugin (version 3.0.3, December 2026):
 - **Video publishing**, with optional compression (Video Toolkit) before upload to your gallery (see [Publishing videos](#publishing-videos)).
 - **Your language**: the interface can be translated, and French is included (see [Languages](#languages)).
 - **Private albums stay private**: a new album keeps the visibility set on its collection, instead of first taking the one of its parent album.
-- **Sign in your way**: with a personal API key or with your Piwigo user name and password (see [Signing in](#signing-in)).
+- **Sign in your way**: with a personal API key or with your Piwigo user name and password, and with an administrator account, not only the webmaster (see [Signing in](#signing-in)).
 - **Clean format changes**: republish a PNG as a JPEG and the file on the server follows (see [Changing the export format](#changing-the-export-format-of-a-published-service)).
 - **Automated tests** run on every change before it is merged.
 
@@ -53,7 +53,7 @@ Compared with the original plugin (version 3.0.3, December 2026):
 3. **Coming from the original plugin or an earlier version?** Replace your `piwigoPublish.lrplugin` folder with the new one. Your publish services **are** kept. Coming from the original plugin 3.x, which signs in with an API key, the key stored in your publish service is used as it is.
 4. **First installation?** Start Lightroom, open *File > Plug-in Manager*, click **Add** and select the `piwigoPublish.lrplugin` folder.
 
-You need a Piwigo gallery and a **webmaster** account on it.
+You need a Piwigo gallery and an **administrator** or **webmaster** account on it.
 
 ---
 
@@ -73,7 +73,7 @@ To sign in with a key:
 
 When a key expires or is revoked, Piwigo refuses it and the plugin tells you: create a new key and enter it in the service settings.
 
-A key gives the rights of its account, no more: publishing needs a webmaster account.
+A key gives the rights of its account, no more. Publishing needs an administrator or webmaster account. The extras of *Lightroom Companion* (video details, format alignment, photo order) are reserved to the webmaster by that plugin.
 
 ---
 

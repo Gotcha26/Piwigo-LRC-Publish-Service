@@ -13,6 +13,7 @@ The history before the fork belongs to the original project: see [its changelog]
 
 ### Changed
 
+- An administrator account can publish, not only the webmaster (#78).
 - A publish service made with the original plugin 3.x keeps working with its API key.
 
 ## [100.0.0] - 2026-12-28

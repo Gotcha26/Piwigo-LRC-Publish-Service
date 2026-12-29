@@ -103,8 +103,8 @@ local function setAlbumCoverFromSelection(service)
         return false
     end
 
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             publishSettings.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/SetAlbumCover=to set album cover")
         return false
     end
@@ -365,8 +365,8 @@ local function resyncAlbumWithPiwigo(service)
             "warning")
         return false
     end
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end
@@ -855,8 +855,8 @@ local function checkImageFormats(service)
         LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host), "warning")
         return false
     end
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end

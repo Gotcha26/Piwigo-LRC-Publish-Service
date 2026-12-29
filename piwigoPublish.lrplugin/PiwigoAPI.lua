@@ -352,6 +352,13 @@ function PiwigoAPI.authMultipartHeaders(propertyTable)
 end
 
 -- *************************************************
+-- #78: statuses allowed to publish: what Piwigo itself requires for its admin_only methods (is_admin()).
+-- An extension that opens the upload methods to its members announces "admin" for them.
+function PiwigoAPI.isAdminStatus(status)
+    return status == "webmaster" or status == "admin"
+end
+
+-- *************************************************
 local function httpGet(url, params, headers)
     -- generic function to call LrHttp.Get
     local getResponse = {}
@@ -532,6 +539,40 @@ local function applySessionStatus(propertyTable, result)
 end
 
 -- *************************************************
+-- #78: why an identified account is refused (its status is not an administrator's)
+local function notAdminText(result)
+    return LOC("$$$/Piwigo/PiwigoAPI/AccountNotAdministrator=Piwigo recognises the account ^1, but its status is ^2. Publishing needs an administrator or webmaster account on this gallery.",
+        tostring(result.username or "?"), tostring(result.status or "?"))
+end
+
+-- *************************************************
+-- #78: the status that decides. pwg.session.getStatus says "admin" for a real administrator, and
+-- also for a member that the Community extension allows to upload (its contract with client
+-- applications). Such a member is refused the admin methods this plugin relies on (album list
+-- first), so the difference is read where Community gives it: community.session.getStatus,
+-- real_user_status. Without Community that method does not exist and the announced status stands.
+-- One extra request, only for "admin".
+local function effectiveStatus(propertyTable, result)
+    if type(result) ~= "table" or result.status ~= "admin" then
+        return result
+    end
+    local getResponse = httpGet(propertyTable.pwurl, { { name = "method", value = "community.session.getStatus" } },
+        PiwigoAPI.authHeaders(propertyTable))
+    local real = getResponse.status == "ok" and type(getResponse.response) == "table"
+        and type(getResponse.response.result) == "table" and getResponse.response.result.real_user_status
+    if type(real) ~= "string" or real == "" or real == result.status then
+        return result
+    end
+    log:info("PiwigoAPI.effectiveStatus - announced status admin, real status " .. real)
+    local copy = {}
+    for k, v in pairs(result) do
+        copy[k] = v
+    end
+    copy.status = real
+    return copy
+end
+
+-- *************************************************
 local function pwGetSessionStatus(propertyTable)
     -- successful connection, now get user role and token via pwg.session.getStatus
     log:info("pwGetSessionStatus")
@@ -549,19 +590,15 @@ local function pwGetSessionStatus(propertyTable)
         return false
     end
     if getResponse.status == "ok" then
-        if getResponse.response.result.status and (getResponse.response.result.status == "webmaster") then
-            propertyTable.userStatus = getResponse.response.result.status
-            propertyTable.token = getResponse.response.result.pwg_token
-            propertyTable.pwVersion = getResponse.response.result.version or "unknown"
-            propertyTable.Connected = true
-            propertyTable.ConCheck = false
-            -- keep it short: host and user are already shown above, a long line truncates the version (#42)
-            propertyTable.ConStatus = LOC("$$$/Piwigo/PiwigoAPI/ConnectedPiwigoGalleryV=Connected to your Piwigo gallery v^1", propertyTable.pwVersion)
+        local result = effectiveStatus(propertyTable, getResponse.response.result)
+        if type(result) == "table" and PiwigoAPI.isAdminStatus(result.status) then
+            applySessionStatus(propertyTable, result)
             return true
         else
             propertyTable.Connected = false
             propertyTable.ConCheck = true
-            LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/LogPiwigoSuccessfulBut=Log in to Piwigo successful but user does not have Webmaster status")
+            LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/AccountCannotPublish=This Piwigo account cannot publish",
+                notAdminText(type(result) == "table" and result or {}))
             return false
         end
     else
@@ -1859,9 +1896,12 @@ function PiwigoAPI.keyConnect(propertyTable)
                 tostring(result.version or LOC "$$$/Piwigo/PiwigoAPI/VersionNotGiven=not given")))
         return false
     end
-    if result.status ~= "webmaster" then
-        -- same rule and same message as a password connection (pwGetSessionStatus)
-        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/LogPiwigoSuccessfulBut=Log in to Piwigo successful but user does not have Webmaster status")
+    result = effectiveStatus(propertyTable, result)
+    if changedMeanwhile() then
+        return false
+    end
+    if not PiwigoAPI.isAdminStatus(result.status) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/AccountCannotPublish=This Piwigo account cannot publish", notAdminText(result))
         return false
     end
 
@@ -1897,7 +1937,7 @@ end
 
 -- *************************************************
 -- #16: silent liveness check of a session (pwg.session.getStatus, no new login, no dialog).
--- true when Piwigo still sees that cookie as a webmaster session.
+-- true when Piwigo still sees that cookie as an administrator session.
 function PiwigoAPI.pwSessionCheck(propertyTable, cookieHeader)
     local pwurl = propertyTable.host .. "/ws.php?format=json"
     local getResponse = httpGet(pwurl, { { name = "method", value = "pwg.session.getStatus" } },
@@ -1908,7 +1948,7 @@ function PiwigoAPI.pwSessionCheck(propertyTable, cookieHeader)
         return false
     end
     local result = getResponse.response.result
-    return type(result) == "table" and result.status == "webmaster"
+    return type(result) == "table" and PiwigoAPI.isAdminStatus(result.status)
 end
 
 -- *************************************************
@@ -2067,7 +2107,7 @@ function PiwigoAPI.checkAdmin(propertyTable)
     end
 
     -- check role is admin level
-    if propertyTable.userStatus == "webmaster" then
+    if PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
         callStatus.status = true
     end
     return callStatus
@@ -2277,8 +2317,8 @@ function PiwigoAPI.pwCategoriesGetThis(propertyTable, thisCat)
     end
 
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesgetthisUserNeeds=PiwigoAPI.pwCategoriesGetThis - user needs webmaster role" .. " ")
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesgetthisUserNeeds=PiwigoAPI.pwCategoriesGetThis - user needs administrator role" .. " ")
         return nil
     end
 
@@ -2360,8 +2400,8 @@ function PiwigoAPI.pwCategoriesMove(propertyTable, info, thisCat, newCat, callSt
     end
 
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesmoveUserNeeds=PiwigoAPI:pwCategoriesMove - User needs webmaster role on piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesmoveUserNeeds=PiwigoAPI:pwCategoriesMove - User needs administrator role on piwigo gallery at" .. " " ..
             propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/ReorderAlbums=to reorder albums"
         return callStatus
     end
@@ -2432,8 +2472,8 @@ function PiwigoAPI.pwCategoriesAdd(propertyTable, info, metaData, callStatus)
     end
 
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesaddUserNeeds=PiwigoAPI:pwCategoriesAdd - User needs webmaster role on piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesaddUserNeeds=PiwigoAPI:pwCategoriesAdd - User needs administrator role on piwigo gallery at" .. " " ..
             propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CreateAlbums=to create albums"
         return callStatus
     end
@@ -2509,8 +2549,8 @@ function PiwigoAPI.pwCategoriesDelete(propertyTable, info, metaData, callStatus)
     end
 
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesdeleteUserNeeds=PiwigoAPI:pwCategoriesDelete - User needs webmaster role on piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriesdeleteUserNeeds=PiwigoAPI:pwCategoriesDelete - User needs administrator role on piwigo gallery at" .. " " ..
             propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/DeleteAlbums=to delete albums"
         return callStatus
     end
@@ -2643,9 +2683,9 @@ function PiwigoAPI.pwCategoriesSetinfo(propertyTable, info, metaData)
     end
 
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
         callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcategoriessetinfo=PiwigoAPI.pwCategoriesSetinfo" .. " - " ..
-            LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " ..
+            LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs administrator role on piwigo gallery at" .. " " ..
             propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/UpdateAlbums=to update albums"
         return callStatus
     end
@@ -3517,8 +3557,8 @@ function PiwigoAPI.updateMetadata(propertyTable, lrPhoto, metaData)
         return callStatus
     end
     -- check role is admin level
-    if propertyTable.userStatus ~= "webmaster" then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " .. propertyTable.host ..
+    if not PiwigoAPI.isAdminStatus(propertyTable.userStatus) then
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs administrator role on piwigo gallery at" .. " " .. propertyTable.host ..
             " " .. LOC "$$$/Piwigo/PiwigoAPI/UpdateMetadata=to update metadata"
         return callStatus
     end
@@ -3726,8 +3766,8 @@ function PiwigoAPI.pwImagesSetRank(publishSettings, categoryId, imageIdSequence)
     end
 
     -- check role is admin level
-    if publishSettings.userStatus ~= "webmaster" then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwimagessetrankUserNeeds=PiwigoAPI.pwImagesSetRank - User needs webmaster role on piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwimagessetrankUserNeeds=PiwigoAPI.pwImagesSetRank - User needs administrator role on piwigo gallery at" .. " " ..
             publishSettings.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/SetPhotoSortOrder=to set photo sort order"
         return callStatus
     end
@@ -3785,8 +3825,8 @@ function PiwigoAPI.pwCheckComments(publishSettings)
     end
 
     -- check role is admin level
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcheckcommentsUserNeeds=PiwigoAPI.pwCheckComments - user needs webmaster role" .. " ")
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiPwcheckcommentsUserNeeds=PiwigoAPI.pwCheckComments - user needs administrator role" .. " ")
         return nil
     end
 
@@ -3816,8 +3856,8 @@ function PiwigoAPI.getComments(publishSettings, metaData)
     end
 
     -- check role is admin level
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiGetcommentsUserNeeds=PiwigoAPI.getComments - user needs webmaster role" .. " ")
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiGetcommentsUserNeeds=PiwigoAPI.getComments - user needs administrator role" .. " ")
         return nil
     end
 
@@ -4084,8 +4124,8 @@ function PiwigoAPI.setAlbumCover(publishService)
     end
 
     -- check role is admin level
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " .. publishSettings.host ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs administrator role on piwigo gallery at" .. " " .. publishSettings.host ..
             " " .. LOC "$$$/Piwigo/PiwigoAPI/SetAlbumCover=to set album cover")
         return false
     end
@@ -4125,7 +4165,7 @@ function PiwigoAPI.getTagList(propertyTable)
     end
     local callStatus = PiwigoAPI.checkAdmin(propertyTable)
     if not callStatus.status then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " ..
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs administrator role on piwigo gallery at" .. " " ..
             propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/DownloadAllTags=to download all tags"
         return false
     end
@@ -4166,7 +4206,7 @@ function PiwigoAPI.createTags(propertyTable, missingTags)
     end
     local callStatus = PiwigoAPI.checkAdmin(propertyTable)
     if not callStatus.status then
-        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs webmaster role on piwigo gallery at" .. " " .. propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/AddTags=to add tags"
+        callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/UserNeedsWebmasterRole=User needs administrator role on piwigo gallery at" .. " " .. propertyTable.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/AddTags=to add tags"
         return false, createdTagIds
     end
 

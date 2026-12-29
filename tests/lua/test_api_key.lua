@@ -1,6 +1,6 @@
 --[[
     Tests for the authentication by personal API key (issue #75):
-      1. key handling (clean, format, ID / secret, mode, credentials)
+      1. key handling (clean, format, ID / secret, mode, credentials, accepted statuses)
       2. the authentication headers of both modes
       3. PiwigoAPI.login with a key: who the key belongs to, refusals, nothing but getStatus
       4. requests carry the key, never a cookie; password mode is unchanged
@@ -175,6 +175,12 @@ check("credentials: key mode, no host", PiwigoAPI.hasCredentials({ PWP_authMode 
 check("credentials: password mode", PiwigoAPI.hasCredentials({ host = HOST, userName = "u", userPW = "p" }), true)
 check("credentials: password mode, no password", PiwigoAPI.hasCredentials({ host = HOST, userName = "u", PWP_authMode = "password", PWP_apiKey = KEY }), false)
 
+check("status: webmaster", PiwigoAPI.isAdminStatus("webmaster"), true)
+check("status: admin", PiwigoAPI.isAdminStatus("admin"), true)
+check("status: normal", PiwigoAPI.isAdminStatus("normal"), false)
+check("status: guest", PiwigoAPI.isAdminStatus("guest"), false)
+check("status: empty", PiwigoAPI.isAdminStatus(""), false)
+check("status: nil", PiwigoAPI.isAdminStatus(nil), false)
 
 check("profile url", PiwigoAPI.profileUrl(HOST), HOST .. "/profile.php")
 check("profile url: trailing slash", PiwigoAPI.profileUrl(HOST .. "/"), HOST .. "/profile.php")
@@ -248,18 +254,42 @@ pt = keySettings({ PWP_apiKey = KEY .. "\r\n" })
 check("pasted with a line break: connected", PiwigoAPI.login(pt), true)
 check("pasted with a line break: clean key sent", carriesKey(calls[1].headers), true)
 
--- the status rule is the one of a password connection: webmaster
-for _, status in ipairs({ "admin", "normal" }) do
-    reset()
-    routes["pwg.session.getStatus"] = statusReply("anne", status)
-    pt = keySettings()
-    check(status .. ": refused", PiwigoAPI.login(pt), false)
-    check(status .. ": not connected", pt.Connected, false)
-    check(status .. ": one request", #calls, 1)
-    check(status .. ": one dialog", #dialogs, 1)
-    check(status .. ": dialog says why", contains(shown(), "does not have Webmaster status"), true)
-    check(status .. ": nothing remembered as checked", pt._apiKeyChecked, nil)
-end
+-- an administrator on a gallery without Community
+reset()
+routes["pwg.session.getStatus"] = statusReply("anne", "admin")
+pt = keySettings()
+check("admin: connected", PiwigoAPI.login(pt), true)
+check("admin: status", pt.userStatus, "admin")
+check("admin: real status asked once", countCalls("community.session.getStatus"), 1)
+check("admin: that request carries the key", carriesKey(calls[2].headers), true)
+check("admin: no dialog", shown(), "")
+
+-- an administrator on a gallery with Community
+reset()
+routes["pwg.session.getStatus"] = statusReply("anne", "admin")
+routes["community.session.getStatus"] = { '{"stat":"ok","result":{"real_user_status":"admin","upload_categories_getList_method":"pwg.categories.getAdminList"}}', { status = 200 } }
+pt = keySettings()
+check("admin with Community: connected", PiwigoAPI.login(pt), true)
+check("admin with Community: status", pt.userStatus, "admin")
+
+-- a member that Community announces as "admin": refused, with the real status
+reset()
+routes["pwg.session.getStatus"] = statusReply("marc", "admin")
+routes["community.session.getStatus"] = { '{"stat":"ok","result":{"real_user_status":"normal","upload_categories_getList_method":"community.categories.getList"}}', { status = 200 } }
+pt = keySettings()
+check("member: refused", PiwigoAPI.login(pt), false)
+check("member: not connected", pt.Connected, false)
+check("member: dialog names the account", contains(shown(), "marc"), true)
+check("member: dialog gives the real status", contains(shown(), "normal"), true)
+check("member: dialog says what is needed", contains(shown(), "administrator"), true)
+
+-- a plain registered user
+reset()
+routes["pwg.session.getStatus"] = statusReply("lea", "normal")
+pt = keySettings()
+check("normal user: refused", PiwigoAPI.login(pt), false)
+check("normal user: dialog gives the status", contains(shown(), "normal"), true)
+check("normal user: Community not asked", countCalls("community.session.getStatus"), 0)
 
 -- key refused by Piwigo (unknown, expired, revoked)
 reset()
@@ -429,6 +459,27 @@ PiwigoAPI.httpPostMultiPart(pt, { { name = "method", value = "pwg.images.setInfo
 last = calls[#calls]
 check("password multipart: cookie field", last.headers and last.headers.headers and last.headers.headers.field, "Cookie")
 check("password multipart: cookie value", last.headers and last.headers.headers and last.headers.headers.value, "pwg_id=abc")
+PWConnectionManager.ensureConnection = realEnsure
+
+-- an administrator (not webmaster) is let through by the role checks, in both modes
+reset()
+routes["pwg.categories.getAdminList"] = { '{"stat":"ok","result":{"categories":[{"id":"7","name":"A","status":"public","uppercats":"7"}]}}', { status = 200 } }
+routes["pwg.categories.add"] = { '{"stat":"ok","result":{"info":"Album added","id":8}}', { status = 200 } }
+PWConnectionManager.ensureConnection = function() return true end
+for _, mode in ipairs({ "password", "apikey" }) do
+    local admin = { host = HOST, userName = "anne", userPW = "p", PWP_authMode = mode, PWP_apiKey = KEY,
+        pwurl = HOST .. "/ws.php?format=json", Connected = true, _apiKeyChecked = KEY, userStatus = "admin", token = "tok",
+        cookieHeader = "pwg_id=abc", SessionCookie = "pwg_id=abc" }
+    local st = PiwigoAPI.pwCategoriesAdd(admin, nil, { name = "Holidays", parentCat = "" }, {})
+    check("admin may create an album (" .. mode .. ")", st.status, true)
+    local normal = { host = HOST, userName = "lea", userPW = "p", PWP_authMode = mode, PWP_apiKey = KEY,
+        pwurl = HOST .. "/ws.php?format=json", Connected = true, _apiKeyChecked = KEY, userStatus = "normal", token = "tok" }
+    local before = #calls
+    st = PiwigoAPI.pwCategoriesAdd(normal, nil, { name = "Holidays", parentCat = "" }, {})
+    check("a plain user may not (" .. mode .. ")", st.status, false)
+    check("a plain user: nothing sent (" .. mode .. ")", #calls, before)
+    check("a plain user: message names the role (" .. mode .. ")", contains(st.statusMsg, "administrator role"), true)
+end
 PWConnectionManager.ensureConnection = realEnsure
 
 -- *************************************************
