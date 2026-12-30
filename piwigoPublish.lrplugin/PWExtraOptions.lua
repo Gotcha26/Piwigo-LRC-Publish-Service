@@ -103,8 +103,8 @@ local function setAlbumCoverFromSelection(service)
         return false
     end
 
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             publishSettings.host .. " " .. LOC "$$$/Piwigo/PiwigoAPI/SetAlbumCover=to set album cover")
         return false
     end
@@ -365,8 +365,8 @@ local function resyncAlbumWithPiwigo(service)
             "warning")
         return false
     end
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(LOC "$$$/Piwigo/PWExtraOptions/ResyncAlbum=Resync Album", LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end
@@ -855,8 +855,8 @@ local function checkImageFormats(service)
         LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/CannotConnectPiwigoAt=Cannot connect to Piwigo at" .. " " .. tostring(publishSettings.host), "warning")
         return false
     end
-    if publishSettings.userStatus ~= "webmaster" then
-        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs webmaster role on Piwigo gallery at" .. " " ..
+    if not PiwigoAPI.isAdminStatus(publishSettings.userStatus) then
+        LrDialogs.message(title, LOC "$$$/Piwigo/PWExtraOptions/UserNeedsWebmasterRole=User needs administrator role on Piwigo gallery at" .. " " ..
             tostring(publishSettings.host), "warning")
         return false
     end
@@ -864,8 +864,9 @@ local function checkImageFormats(service)
     -- fresh check, never a cache left over by an earlier publish
     publishSettings._formatAlignSupport = nil
     if not PiwigoAPI.getFormatAlignSupport(publishSettings) then
-        LrDialogs.message(title,
-            LOC "$$$/Piwigo/PWExtraOptions/NeedsLightroomCompanionPlugin=This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
+        LrDialogs.message(title, publishSettings.companionRefused
+            and LOC "$$$/Piwigo/PWExtraOptions/CompanionRefusesAccount=Lightroom Companion on your Piwigo server does not accept this account: ask the webmaster to update it."
+            or LOC "$$$/Piwigo/PWExtraOptions/NeedsLightroomCompanionPlugin=This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
             "warning")
         return false
     end

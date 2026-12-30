@@ -715,6 +715,8 @@ local function prefsDialog(f, propertyTable)
 							elseif videoSupport.builtinPlayer then
 								-- lightroom_companion >= #233 plays videos itself; VideoJS is optional
 								videoStatus = LOC "$$$/Piwigo/PublishDialogSections/BuiltLightroomCompanion=Built-in (Lightroom Companion)"
+							elseif videoSupport.companionRefused then
+								videoStatus = LOC "$$$/Piwigo/PublishDialogSections/UnknownCompanionRefuses=Unknown (Lightroom Companion refuses this account)"
 							elseif videoSupport.videoJsInstalled then
 								local name = videoSupport.videoJsName or "VideoJS"
 								videoStatus = name .. " " .. LOC "$$$/Piwigo/PublishDialogSections/Inactive=— INACTIVE"
@@ -898,7 +900,9 @@ local function prefsDialog(f, propertyTable)
 										statusFont(writable)))
 
 									-- Enable Video button if not ready: a Pro method of the Companion
-									if not videoReady and videoSupport.companionAvailable and videoSupport.companionProActive then
+									-- #80: it changes the server configuration, offered to the webmaster only
+									if not videoReady and videoSupport.companionAvailable and videoSupport.companionProActive
+										and propertyTable.userStatus ~= "admin" then
 										table.insert(rows, dlgF:spacer { height = 6 })
 										table.insert(rows, dlgF:row {
 											dlgF:static_text { title = "", width = colLabel },
@@ -933,7 +937,9 @@ local function prefsDialog(f, propertyTable)
 								table.insert(rows, dlgF:row {
 									dlgF:static_text { title = "", width = colLabel },
 									dlgF:static_text {
-										title = "",
+										title = videoSupport.companionRefused
+											and LOC "$$$/Piwigo/PublishDialogSections/UpdateCompanionForAccount=Lightroom Companion is installed but does not\naccept this account: ask the webmaster to update it."
+											or "",
 										--title = "Install the 'PiwigoPublish Companion' plugin\non your Piwigo server for detailed diagnostics\nand automatic video configuration.",
 										font = "<system>", width = colValue, height_in_lines = 3,
 									},

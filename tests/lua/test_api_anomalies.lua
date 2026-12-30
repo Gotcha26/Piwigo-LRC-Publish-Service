@@ -2,7 +2,7 @@
     Tests for three PiwigoAPI anomalies (issue #53):
       1. getCommentInfos read the httpGet envelope instead of the Piwigo reply it carries
       2. the "Creating missing Piwigo albums" progress scope was given an undefined `context`
-      4. the "webmaster role" messages named the wrong function / the wrong action
+      4. the role messages named the wrong function / the wrong action
     Run from the repository root:
         luajit tests/lua/test_api_anomalies.lua
     Lightroom globals are stubbed; JSON.lua and utils.lua are the real ones.
@@ -128,13 +128,13 @@ check("unreachable: dialog gives the cause", contains(shown, "Server unreachable
 check("unreachable: dialog does not say unknown", contains(shown, "Unknown error"), false)
 
 -- *************************************************
--- 4. "webmaster role" messages
+-- 4. "administrator role" messages
 -- *************************************************
--- a connected user who is not a webmaster: each call must refuse, naming itself and what it does
-local function notWebmaster()
+-- a connected user who is not an administrator (#78: admin or webmaster): each call must refuse, naming itself and what it does
+local function notAdministrator()
     httpCalls = 0
     return { host = HOST, userName = "lr", userPW = "secret", pwurl = HOST .. "/ws.php?format=json",
-        userStatus = "admin", token = "tok" }
+        userStatus = "normal", token = "tok" }
 end
 local function checkRoleMessage(label, callStatus, functionName, action)
     local msg = callStatus.statusMsg
@@ -146,14 +146,14 @@ local function checkRoleMessage(label, callStatus, functionName, action)
     check(label .. ": nothing sent to Piwigo", httpCalls, 0)
 end
 
-local st = PiwigoAPI.pwCategoriesSetinfo(notWebmaster(), nil, { remoteId = 12, name = "Holidays" })
+local st = PiwigoAPI.pwCategoriesSetinfo(notAdministrator(), nil, { remoteId = 12, name = "Holidays" })
 checkRoleMessage("setInfo role", st, "pwCategoriesSetinfo", "to update albums")
 check("setInfo role: does not name pwCategoriesMove", contains(st.statusMsg, "pwCategoriesMove"), false)
 
-st = PiwigoAPI.pwCategoriesAdd(notWebmaster(), nil, { name = "Holidays", parentCat = "" }, {})
+st = PiwigoAPI.pwCategoriesAdd(notAdministrator(), nil, { name = "Holidays", parentCat = "" }, {})
 checkRoleMessage("add role", st, "pwCategoriesAdd", "to create albums")
 
-st = PiwigoAPI.pwCategoriesDelete(notWebmaster(), nil, { catToDelete = 12 }, {})
+st = PiwigoAPI.pwCategoriesDelete(notAdministrator(), nil, { catToDelete = 12 }, {})
 checkRoleMessage("delete role", st, "pwCategoriesDelete", "to delete albums")
 
 -- *************************************************
