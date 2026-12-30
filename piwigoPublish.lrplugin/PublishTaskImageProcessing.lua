@@ -914,8 +914,10 @@ function PublishTaskImageProcessing.processRenderedPhotos(functionContext, expor
     if formatUnsupported > 0 then
         LrDialogs.message(LOC "$$$/Piwigo/Info/PiwigoPublisher=Piwigo-LRC-Publish-Service",
             formatUnsupported .. " " .. LOC "$$$/Piwigo/PublishTaskImageProcessing/PhotoSChangedFormat=photo(s) changed format (e.g. PNG to JPEG) but their file on Piwigo still has the old extension.\n\n" ..
-            LOC "$$$/Piwigo/PublishTaskImageProcessing/InstallUpdateLightroomCompanion=Install or update the Lightroom Companion plugin on your Piwigo server (Free edition is enough)," .. " " ..
-            LOC "$$$/Piwigo/PublishTaskImageProcessing/ThenRun=then run" .. " " .. checkCommand .. ".",
+            (propertyTable.companionRefused
+                and LOC "$$$/Piwigo/PublishTaskImageProcessing/CompanionRefusesAccount=Lightroom Companion on your Piwigo server does not accept this account: ask the webmaster to update it,"
+                or LOC "$$$/Piwigo/PublishTaskImageProcessing/InstallUpdateLightroomCompanion=Install or update the Lightroom Companion plugin on your Piwigo server (Free edition is enough),")
+            .. " " .. LOC "$$$/Piwigo/PublishTaskImageProcessing/ThenRun=then run" .. " " .. checkCommand .. ".",
             "info")
     end
     if formatFailed > 0 then

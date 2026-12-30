@@ -173,7 +173,8 @@ function vtk_core.checkServerSupport(propertyTable, videoPhotos, batchVideoCount
             if type(vExts) ~= "table" or #vExts == 0 then
                 table.insert(warnings, LOC "$$$/Piwigo/vtk_core/NoVideoExtensionsConfigured=- No video extensions configured on the server.")
             end
-            if companionAvailable then
+            -- #80: enabling changes the server configuration, offered to the webmaster only
+            if companionAvailable and propertyTable.userStatus ~= "admin" then
                 table.insert(warnings, LOC "$$$/Piwigo/vtk_core/UseServerInfoEnable=\nUse 'Server Info' > 'Enable Video Support' to fix this automatically.")
             else
                 table.insert(warnings, LOC "$$$/Piwigo/vtk_core/AllowVideosEditLocalColon=\nTo allow videos, edit local/config/config.inc.php on your Piwigo server:")
@@ -185,7 +186,10 @@ function vtk_core.checkServerSupport(propertyTable, videoPhotos, batchVideoCount
         end
 
         -- VideoJS only matters when the Companion does not provide its own player (Free, or pre-#233)
-        if videoSupport.builtinPlayer then
+        -- #80: a Companion that refuses this account says nothing about its player
+        if videoSupport.companionRefused then
+            table.insert(warnings, LOC "$$$/Piwigo/vtk_core/CompanionRefusesAccount=- Lightroom Companion on this gallery does not accept this account: ask the webmaster to update it. Until then, videos are sent without poster, dimensions or details, and photo format alignment is not available.")
+        elseif videoSupport.builtinPlayer then
             log:info("vtk_core.checkServerSupport - gallery playback by built-in Companion player, VideoJS not required")
         elseif not videoSupport.videoJsInstalled then
             table.insert(warnings, LOC "$$$/Piwigo/vtk_core/VideojsPluginNotInstalled=- VideoJS plugin is NOT installed (videos won't play in gallery)")

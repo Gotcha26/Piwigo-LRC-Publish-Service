@@ -1596,6 +1596,7 @@ function PiwigoAPI.ConnectionChange(propertyTable, changedKey)
     propertyTable.ServerPluginStatus = LOC "$$$/Piwigo/PiwigoAPI/ServerPluginUnknown=Server plugin: unknown"
     propertyTable.ServerPluginAvailable = false
     propertyTable.piwigoPublishServerPluginAvailable = nil
+    propertyTable.companionRefused = nil
     propertyTable.Connected = false
     propertyTable.ConCheck = true
     propertyTable.SessionCookie = ""
@@ -4400,6 +4401,18 @@ local function ensureWsUrlFromHost(effectivePT, originalPT)
 end
 
 -- *************************************************
+-- #80: a Companion can refuse the account (403 forbidden_access_level: reserved to the webmaster),
+-- which is not the same as no Companion. Notes it from a getConfig reply; a network failure or a
+-- missing Companion changes nothing.
+local function noteCompanionAccess(propertyTable, response)
+    if string.find(tostring(response.errorMessage or ""), "forbidden_access_level", 1, true) then
+        propertyTable.companionRefused = true
+    elseif response.status == "ok" then
+        propertyTable.companionRefused = false
+    end
+end
+
+-- *************************************************
 function PiwigoAPI.hasPiwigoPublishServerPlugin(propertyTable, forceRefresh)
     -- Detect whether the server-side companion plugin is installed/active.
     local effectivePT, originalPT = utils.getEffectivePropertyTable(propertyTable)
@@ -4506,6 +4519,18 @@ function PiwigoAPI.hasPiwigoPublishServerPlugin(propertyTable, forceRefresh)
         end
     end
 
+    effectivePT.companionRefused = false
+    if originalPT ~= effectivePT then
+        originalPT.companionRefused = false
+    end
+    if effectivePT.companionServerPluginActive and effectivePT.userStatus ~= "webmaster" then
+        local cfgResponse = httpGet(effectivePT.pwurl, { { name = "method", value = "pwg.companion.getConfig" } }, headers)
+        noteCompanionAccess(effectivePT, cfgResponse)
+        if originalPT ~= effectivePT then
+            originalPT.companionRefused = effectivePT.companionRefused
+        end
+    end
+
     return effectivePT.piwigoPublishServerPluginAvailable
 end
 
@@ -4518,7 +4543,11 @@ function PiwigoAPI.serverPluginStatusText(propertyTable, piwigoPublishAvailable)
         table.insert(found, "piwigoPublish-lrc-plugin")
     end
     if propertyTable.companionServerPluginActive then
-        table.insert(found, "Lightroom Companion")
+        local name = "Lightroom Companion"
+        if propertyTable.companionRefused then
+            name = name .. " " .. LOC "$$$/Piwigo/PiwigoAPI/CompanionRefusesAccount=(refuses this account)"
+        end
+        table.insert(found, name)
     end
     if #found == 0 then
         return LOC "$$$/Piwigo/PiwigoAPI/ServerPluginNotDetected=Server plugin: not detected"
@@ -4625,12 +4654,15 @@ function PiwigoAPI.getServerVideoSupport(propertyTable)
     -- 3. Get detailed server config via pwg.companion.getConfig (PiwigoPublish Companion plugin)
     result.serverConfig = nil
     result.companionAvailable = false
+    result.companionRefused = false
     local configParams = { {
         name = "method",
         value = "pwg.companion.getConfig"
     } }
     local cfgHeaders = PiwigoAPI.authHeaders(propertyTable)
     local cfgResponse = httpGet(propertyTable.pwurl, configParams, cfgHeaders)
+    noteCompanionAccess(propertyTable, cfgResponse)
+    result.companionRefused = propertyTable.companionRefused == true
     if cfgResponse.status == "ok" and cfgResponse.response and cfgResponse.response.result then
         result.serverConfig = cfgResponse.response.result
         result.companionAvailable = true
@@ -4689,6 +4721,7 @@ end
 local function companionAnnounces(propertyTable, method)
     local headers = PiwigoAPI.authHeaders(propertyTable)
     local cfgResponse = httpGet(propertyTable.pwurl, { { name = "method", value = "pwg.companion.getConfig" } }, headers)
+    noteCompanionAccess(propertyTable, cfgResponse)
     local supported = false
     if cfgResponse.status == "ok" and cfgResponse.response and type(cfgResponse.response.result) == "table" then
         local comp = cfgResponse.response.result.companion

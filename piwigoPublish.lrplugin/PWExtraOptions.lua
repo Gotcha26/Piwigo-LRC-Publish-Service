@@ -864,8 +864,9 @@ local function checkImageFormats(service)
     -- fresh check, never a cache left over by an earlier publish
     publishSettings._formatAlignSupport = nil
     if not PiwigoAPI.getFormatAlignSupport(publishSettings) then
-        LrDialogs.message(title,
-            LOC "$$$/Piwigo/PWExtraOptions/NeedsLightroomCompanionPlugin=This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
+        LrDialogs.message(title, publishSettings.companionRefused
+            and LOC "$$$/Piwigo/PWExtraOptions/CompanionRefusesAccount=Lightroom Companion on your Piwigo server does not accept this account: ask the webmaster to update it."
+            or LOC "$$$/Piwigo/PWExtraOptions/NeedsLightroomCompanionPlugin=This needs the Lightroom Companion plugin (Free edition is enough) installed and active on your Piwigo server.",
             "warning")
         return false
     end
