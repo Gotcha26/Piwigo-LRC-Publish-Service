@@ -117,8 +117,9 @@ local function connectionDialog(f, propertyTable, pwInstance)
 	local isPasswordMode = bind { key = 'PWP_authMode', transform = function(value) return value ~= "apikey" end }
 
 	-- one button per mode, after the last field to fill in
-	local function checkConnectionButton()
+	local function checkConnectionButton(visible)
 		return f:push_button {
+			visible = visible,
 			title = LOC "$$$/Piwigo/PublishDialogSections/CheckConnection=Check Connection",
 			enabled = bind('ConCheck', propertyTable),
 			font = "<system/bold>",
@@ -200,7 +201,8 @@ local function connectionDialog(f, propertyTable, pwInstance)
 			},
 		},
 
-		-- The fields of the two modes share the same place: only those of the chosen mode show
+		-- The fields of the two modes share the same place: only those of the chosen mode show.
+		-- `visible` is set on every control: on the column alone, both sets were drawn on top of each other
 		f:spacer { height = 1 },
 		f:view {
 			place = 'overlapping',
@@ -217,12 +219,14 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						width_in_chars = 7,
 					},
 					f:static_text {
+						visible = isKeyMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/ApiKeyIdColon=Key ID:",
 						font = "<system/bold>",
 						alignment = 'left',
 						width = share 'connectionLabelWidth',
 					},
 					f:edit_field {
+						visible = isKeyMode,
 						value = bind 'apiKeyId',
 						-- stored as typed or pasted, without waiting for the field to lose the focus:
 						-- Check Connection is often clicked straight after the paste
@@ -232,6 +236,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						tooltip = LOC "$$$/Piwigo/PublishDialogSections/ApiKeyIdTip=The ID of your key, as shown in your Piwigo profile: pkid-...",
 					},
 					f:push_button {
+						visible = isKeyMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/GetApiKey=Get an API key...",
 						font = "<system>",
 						tooltip = LOC "$$$/Piwigo/PublishDialogSections/GetApiKeyTip=Opens your Piwigo profile in the browser. Sign in, open API Keys, create a key, then copy its ID and its secret into these two fields. Piwigo shows the secret only once.",
@@ -251,18 +256,20 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						width_in_chars = 7,
 					},
 					f:static_text {
+						visible = isKeyMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/ApiKeySecretColon=Secret:",
 						font = "<system/bold>",
 						alignment = 'left',
 						width = share 'connectionLabelWidth',
 					},
 					f:password_field {
+						visible = isKeyMode,
 						value = bind 'apiKeySecret',
 						immediate = true,
 						alignment = 'left',
 						width_in_chars = 30,
 					},
-					checkConnectionButton(),
+					checkConnectionButton(isKeyMode),
 				},
 				f:row {
 					f:static_text {
@@ -271,6 +278,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						width_in_chars = 7,
 					},
 					f:static_text {
+						visible = isKeyMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
 						font = "<system/bold>",
 						alignment = 'left',
@@ -278,6 +286,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 					},
 					-- never typed in this mode: Piwigo says who the key belongs to
 					f:static_text {
+						visible = isKeyMode,
 						title = bind {
 							key = 'userName',
 							transform = function(value)
@@ -304,12 +313,14 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						width_in_chars = 7,
 					},
 					f:static_text {
+						visible = isPasswordMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
 						font = "<system/bold>",
 						alignment = 'left',
 						width = share 'connectionLabelWidth',
 					},
 					f:edit_field {
+						visible = isPasswordMode,
 						value = bind 'userName',
 						alignment = 'left',
 						width_in_chars = 30,
@@ -322,17 +333,19 @@ local function connectionDialog(f, propertyTable, pwInstance)
 						width_in_chars = 7,
 					},
 					f:static_text {
+						visible = isPasswordMode,
 						title = LOC "$$$/Piwigo/PublishDialogSections/PasswordColon=Password:",
 						font = "<system/bold>",
 						alignment = 'left',
 						width = share 'connectionLabelWidth',
 					},
 					f:password_field {
+						visible = isPasswordMode,
 						value = bind 'userPW',
 						alignment = 'left',
 						width_in_chars = 30,
 					},
-					checkConnectionButton(),
+					checkConnectionButton(isPasswordMode),
 				},
 			},
 		},
