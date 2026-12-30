@@ -287,13 +287,15 @@ local function connectionDialog(f, propertyTable, pwInstance)
 					-- never typed in this mode: Piwigo says who the key belongs to
 					f:static_text {
 						visible = isKeyMode,
+						-- until the key has answered, the stored name may be the one a password
+						-- connection left: it is kept (it identifies the service) but not shown
 						title = bind {
-							key = 'userName',
-							transform = function(value)
-								if utils.nilOrEmpty(value) then
+							keys = { 'userName', 'Connected' },
+							operation = function(_, values)
+								if not values.Connected or utils.nilOrEmpty(values.userName) then
 									return LOC "$$$/Piwigo/PublishDialogSections/UserFromKey=(read from the key when connecting)"
 								end
-								return value
+								return values.userName
 							end,
 						},
 						alignment = 'left',

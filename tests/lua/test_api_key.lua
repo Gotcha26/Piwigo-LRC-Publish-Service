@@ -552,6 +552,23 @@ check("view: password field, masked", fields["password_field:userPW"], 1)
 check("view: the secret is never in a plain field", fields["edit_field:apiKeySecret"], nil)
 check("view: the whole key has no field of its own", fields["edit_field:PWP_apiKey"], nil)
 
+-- key mode: the user name shown is the key's, not the one a password connection left behind
+local shownName -- the binding of the read-only name (computed from two settings)
+local function findName(node)
+    if type(node) ~= "table" then return end
+    local bound = type(node.title) == "table" and node.title.bound
+    if type(bound) == "table" and bound.operation then shownName = bound end
+    for _, child in ipairs(node) do findName(child) end
+end
+findName(sections[1])
+local placeholder = "(read from the key when connecting)"
+local function nameShown(values)
+    return shownName and shownName.operation(nil, values, true)
+end
+check("view: key mode, not connected: no stored name shown",
+    nameShown({ userName = "webmaster", Connected = false }), placeholder)
+check("view: key mode, connected: the key's user", nameShown({ userName = "Julien", Connected = true }), "Julien")
+
 -- a new service: API key mode, empty fields, no connection attempt
 reset()
 local dlg = observable({ LR_editingExistingPublishConnection = false, host = "leftover", userName = "leftover", userPW = "leftover", PWP_apiKey = "leftover" })
