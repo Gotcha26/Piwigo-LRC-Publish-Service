@@ -21,7 +21,7 @@ Compared with the original plugin (version 3.0.3, December 2026):
 - **Video publishing**, with optional compression (Video Toolkit) before upload to your gallery (see [Publishing videos](#publishing-videos)).
 - **Your language**: the interface can be translated, and French is included (see [Languages](#languages)).
 - **Private albums stay private**: a new album keeps the visibility set on its collection, instead of first taking the one of its parent album.
-- **No API key to create**: sign in with your Piwigo user name and password.
+- **Sign in your way**: with a personal API key or with your Piwigo user name and password (see [Signing in](#signing-in)).
 - **Clean format changes**: republish a PNG as a JPEG and the file on the server follows (see [Changing the export format](#changing-the-export-format-of-a-published-service)).
 - **Automated tests** run on every change before it is merged.
 
@@ -50,10 +50,30 @@ Compared with the original plugin (version 3.0.3, December 2026):
 
 1. Download `Piwigo-LRC-Publish-Service-vX.Y.Z.zip` from the [latest release](https://github.com/Gotcha26/Piwigo-LRC-Publish-Service/releases/latest) and unzip it. Do **not** use the "Source code" archives: they are development copies, with update checks disabled.
 2. Quit Lightroom Classic if it is open.
-3. **Coming from the original plugin or an earlier version?** Replace your `piwigoPublish.lrplugin` folder with the new one. Your publish services **are** kept. Coming from the original plugin 3.x, which signs in with an API key, you may have to enter your user name and password again in the service settings.
+3. **Coming from the original plugin or an earlier version?** Replace your `piwigoPublish.lrplugin` folder with the new one. Your publish services **are** kept. Coming from the original plugin 3.x, which signs in with an API key, the key stored in your publish service is used as it is.
 4. **First installation?** Start Lightroom, open *File > Plug-in Manager*, click **Add** and select the `piwigoPublish.lrplugin` folder.
 
 You need a Piwigo gallery and a **webmaster** account on it.
+
+---
+
+## Signing in
+
+A publish service signs in to Piwigo in one of two ways, chosen in its settings:
+
+- **API key** (Piwigo 16.1 or later). Each person creates their own key in their Piwigo profile and publishes under their own account. Nobody shares a password, and a key can be revoked without affecting the others.
+- **User name and password**, for older versions of Piwigo. Services set up before keep working this way, with nothing to change.
+
+To sign in with a key:
+
+1. In the publish service settings, enter the address of your gallery and click **Get an API key...**: your Piwigo profile opens in the browser.
+2. In **API Keys**, create a key and choose how long it stays valid.
+3. Piwigo shows the **ID** and the **secret** of the new key. Copy each one into its field in Lightroom. The secret is shown only once.
+4. Click **Check Connection**. The user name is read from the key.
+
+When a key expires or is revoked, Piwigo refuses it and the plugin tells you: create a new key and enter it in the service settings.
+
+A key gives the rights of its account, no more: publishing needs a webmaster account.
 
 ---
 
@@ -110,7 +130,7 @@ Republishing a photo replaces it on Piwigo in place: it keeps its Piwigo id, alb
 
 ## Sharing the log file in a bug report
 
-The Publish Service log (`PiwigoPublishPlugin.log`) masks your Piwigo password, the `pwg_token` and the session cookies (`****`) before writing requests, parameters, headers or server responses.
+The Publish Service log (`PiwigoPublishPlugin.log`) masks your Piwigo password, the secret of your API key, the `pwg_token` and the session cookies (`****`) before writing requests, parameters, headers or server responses.
 
 **Logs written by earlier versions may contain your password in clear** (it was logged when a connection failed). Delete the old log file before sharing it, or check it first and remove any `password=...` line. Its location:
 

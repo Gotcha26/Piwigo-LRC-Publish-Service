@@ -51,6 +51,10 @@ function utils.anonymisePropertyTable(propertyTable)
 
     local redactedKeys = {
         userpw = true,
+        pwp_apikey = true,
+        apikeyid = true,
+        apikeysecret = true,
+        _apikeychecked = true,
         username = true,
         host = true,
         pwurl = true,
@@ -112,10 +116,19 @@ local SECRET_NAMES = {
     cookieheader = true,
     sessioncookie = true,
     authorization = true,
+    -- #75: API key, wherever it is held (header, publish settings, dialog fields, per-task check)
+    ["x-piwigo-api"] = true,
+    pwp_apikey = true,
+    apikeyid = true,
+    apikeysecret = true,
+    _apikeychecked = true,
 }
 -- names searched inside free text (urlencoded bodies, URLs, cookie strings, JSON)
 local SECRET_TEXT_NAMES = { "password", "pwg_token", "pwg_id", "pwg_remember" }
 local MASK = "****"
+-- #75: an API key is recognisable by its shape, whatever carries it: "pkid-<date>-<id>:<secret>".
+-- The ID stays readable (it is what Piwigo itself logs, and it tells which key was used).
+local API_KEY_PATTERN = "([pP][kK][iI][dD]%-%d+%-%w+):%w+"
 
 local function isSecretName(name)
     return type(name) == "string" and SECRET_NAMES[string.lower(name)] == true
@@ -130,6 +143,7 @@ function utils.redactString(s)
         s = s:gsub("(" .. name .. "=)[^&;%s\"']*", "%1" .. MASK)
         s = s:gsub("(\"" .. name .. "\"%s*:%s*\")[^\"]*", "%1" .. MASK)
     end
+    s = s:gsub(API_KEY_PATTERN, "%1:" .. MASK)
     return s
 end
 

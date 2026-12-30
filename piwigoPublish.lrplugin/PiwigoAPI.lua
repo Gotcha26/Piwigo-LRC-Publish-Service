@@ -231,6 +231,127 @@ local function reportServerNoise(host, getResponse)
 end
 
 -- *************************************************
+-- #75 - two ways to authenticate, chosen per publish service:
+--   "password" : pwg.session.login, then the session cookie (shared between tasks, #16) and pwg_token;
+--   "apikey"   : the user's personal API key in the X-PIWIGO-API header of every request
+--                (Piwigo 16.1+). No login, no session, no cookie; Piwigo sets pwg_token itself.
+-- Every request takes its authentication headers from authHeaders / authMultipartHeaders: never
+-- write a Cookie or X-PIWIGO-API header anywhere else.
+local API_KEY_HEADER = "X-PIWIGO-API"
+
+-- *************************************************
+-- A key as it should be sent: a pasted key often carries a line break or spaces
+function PiwigoAPI.cleanApiKey(key)
+    if type(key) ~= "string" then
+        return ""
+    end
+    return (key:gsub("%s+", ""))
+end
+
+-- *************************************************
+-- true for "pkid-YYYYMMDD-<20 letters or digits>:<40 letters or digits>" (public id, colon, secret):
+-- the only form Piwigo accepts (auth_key_login)
+function PiwigoAPI.isApiKeyFormat(key)
+    if type(key) ~= "string" then
+        return false
+    end
+    local day, id, secret = key:match("^[pP][kK][iI][dD]%-(%d+)%-(%w+):(%w+)$")
+    return day ~= nil and #day == 8 and #id == 20 and #secret == 40
+end
+
+-- *************************************************
+-- Piwigo shows a new key as two values, each with its own copy button: the ID (pkid-...) and the
+-- secret. The dialog has one field for each; the setting PWP_apiKey holds "ID:secret", which is
+-- what the header carries (and what the upstream plugin stores under the same name).
+function PiwigoAPI.joinApiKey(id, secret)
+    id = PiwigoAPI.cleanApiKey(id)
+    secret = PiwigoAPI.cleanApiKey(secret)
+    if id == "" and secret == "" then
+        return ""
+    end
+    return id .. ":" .. secret
+end
+
+-- *************************************************
+-- ID and secret of a stored key ("" for a missing part). A whole key pasted where only the ID was
+-- expected is split the same way.
+function PiwigoAPI.splitApiKey(key)
+    key = PiwigoAPI.cleanApiKey(key)
+    local id, secret = key:match("^([^:]*):(.*)$")
+    if id then
+        return id, secret
+    end
+    return key, ""
+end
+
+-- *************************************************
+-- Page of the gallery where a user creates and revokes their API keys (it cannot be done through
+-- ws.php: pwg.users.api_key.* only answer to a session opened in the browser)
+function PiwigoAPI.profileUrl(host)
+    return (tostring(host or ""):gsub("/+$", "")) .. "/profile.php"
+end
+
+-- *************************************************
+-- "apikey" or "password". PWP_authMode is what the dialog stores. Without it, the service was saved
+-- before #75 (it has no key: "password"), or by the upstream plugin 3.x, which only knows
+-- PWP_apiKey and was working with that key, whatever older password is still stored: "apikey".
+function PiwigoAPI.authMode(propertyTable)
+    local pt = utils.getEffectivePropertyTable(propertyTable)
+    if type(pt) ~= "table" then
+        return "password"
+    end
+    if pt.PWP_authMode == "apikey" or pt.PWP_authMode == "password" then
+        return pt.PWP_authMode
+    end
+    if PiwigoAPI.cleanApiKey(pt.PWP_apiKey) ~= "" then
+        return "apikey"
+    end
+    return "password"
+end
+
+-- *************************************************
+function PiwigoAPI.usesApiKey(propertyTable)
+    return PiwigoAPI.authMode(propertyTable) == "apikey"
+end
+
+-- *************************************************
+-- true when the settings hold what the chosen mode needs to connect
+function PiwigoAPI.hasCredentials(propertyTable)
+    local pt = utils.getEffectivePropertyTable(propertyTable)
+    if type(pt) ~= "table" or utils.nilOrEmpty(pt.host) then
+        return false
+    end
+    if PiwigoAPI.usesApiKey(pt) then
+        return PiwigoAPI.cleanApiKey(pt.PWP_apiKey) ~= ""
+    end
+    return not utils.nilOrEmpty(pt.userName) and not utils.nilOrEmpty(pt.userPW)
+end
+
+-- *************************************************
+-- Authentication headers of a GET / POST request (httpGet).
+-- API key: the documented array form, the header must really be sent. Password: unchanged.
+function PiwigoAPI.authHeaders(propertyTable)
+    local pt = utils.getEffectivePropertyTable(propertyTable)
+    if PiwigoAPI.usesApiKey(pt) then
+        return { { field = API_KEY_HEADER, value = PiwigoAPI.cleanApiKey(pt.PWP_apiKey) } }
+    end
+    if pt.cookieHeader ~= nil then
+        return { ["Cookie"] = pt.cookieHeader }
+    end
+    return {}
+end
+
+-- *************************************************
+-- Third argument of LrHttp.postMultipart. Same rule as authHeaders.
+function PiwigoAPI.authMultipartHeaders(propertyTable)
+    local pt = utils.getEffectivePropertyTable(propertyTable)
+    if PiwigoAPI.usesApiKey(pt) then
+        return { { field = API_KEY_HEADER, value = PiwigoAPI.cleanApiKey(pt.PWP_apiKey) } }
+    end
+    return { headers = { field = "Cookie", value = pt.SessionCookie } }
+end
+
+-- *************************************************
 local function httpGet(url, params, headers)
     -- generic function to call LrHttp.Get
     local getResponse = {}
@@ -264,6 +385,7 @@ local function httpGet(url, params, headers)
         log:info("PWAPI.httpGet - httpHeaders\n" .. utils.serialiseForLog(hdrs))
         log:info("PWAPI.httpGet - httpResponse\n" .. utils.serialiseForLog(body))
         getResponse.status = "error"
+        getResponse.httpStatus = statusCode -- #75: lets a caller tell a refused API key (401) from the rest
         getResponse.errorMessage = string.format(LOC "$$$/Piwigo/PiwigoAPI/HttpErrorS=HTTP error %s", tostring(statusCode))
         -- Piwigo mirrors its API error code in the HTTP status: keep its message when the body is JSON
         local errBody = PiwigoAPI.decodeJsonTolerant(body)
@@ -376,14 +498,7 @@ local function getVersion(propertyTable)
         value = "pwg.getVersion"
     } }
 
-    -- build headers to include cookies from pwConnect call
-    local headers = {}
-
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
 
     local getResponse = httpGet(propertyTable.pwurl, params, headers)
 
@@ -405,6 +520,18 @@ local function getVersion(propertyTable)
 end
 
 -- *************************************************
+-- #75: what a pwg.session.getStatus reply says about an accepted account, written to the propertyTable
+local function applySessionStatus(propertyTable, result)
+    propertyTable.userStatus = result.status
+    propertyTable.token = result.pwg_token
+    propertyTable.pwVersion = result.version or "unknown"
+    propertyTable.Connected = true
+    propertyTable.ConCheck = false
+    -- keep it short: host and user are already shown above, a long line truncates the version (#42)
+    propertyTable.ConStatus = LOC("$$$/Piwigo/PiwigoAPI/ConnectedPiwigoGalleryV=Connected to your Piwigo gallery v^1", propertyTable.pwVersion)
+end
+
+-- *************************************************
 local function pwGetSessionStatus(propertyTable)
     -- successful connection, now get user role and token via pwg.session.getStatus
     log:info("pwGetSessionStatus")
@@ -413,12 +540,7 @@ local function pwGetSessionStatus(propertyTable)
         value = "pwg.session.getStatus"
     } }
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     -- #50: this reply tells whether the server prints PHP output around its JSON
     reportServerNoise(propertyTable.host, getResponse)
@@ -1419,8 +1541,20 @@ function PiwigoAPI.validatePiwigoStructure(propertyTable, options)
 end
 
 -- *************************************************
-function PiwigoAPI.ConnectionChange(propertyTable)
+function PiwigoAPI.ConnectionChange(propertyTable, changedKey)
+    -- observer of the connection fields of the dialog (host, authentication mode, user name,
+    -- password, API key): whatever was checked is no longer what is typed
+    -- #75: a field of the mode that is not in use changes nothing. In API key mode the user name
+    -- is written by the connection itself (keyConnect), which must not undo that connection.
+    if PiwigoAPI.usesApiKey(propertyTable) then
+        if changedKey == "userName" or changedKey == "userPW" then
+            return
+        end
+    elseif changedKey == "PWP_apiKey" then
+        return
+    end
     log:info('PublishDialogSections.ConnectionChange')
+    propertyTable._apiKeyChecked = nil
     propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
     propertyTable.ServerPluginStatus = LOC "$$$/Piwigo/PiwigoAPI/ServerPluginUnknown=Server plugin: unknown"
     propertyTable.ServerPluginAvailable = false
@@ -1532,7 +1666,9 @@ function PiwigoAPI.getPublishService(propertyTable)
     local thisService = nil
     local foundService = false
     local thisHost = propertyTable.host
-    local thisUser = propertyTable.userName
+    -- "" for a missing name, as on the saved side: an API key service saved before its first
+    -- connection has no user name (#75)
+    local thisUser = propertyTable.userName or ""
     local thisName = propertyTable.LR_publish_connectionName
 
     for _, s in ipairs(services) do
@@ -1623,12 +1759,22 @@ end
 
 -- *************************************************
 function PiwigoAPI.login(propertyTable)
-    if utils.nilOrEmpty(propertyTable.host) or utils.nilOrEmpty(propertyTable.userName) or
-        utils.nilOrEmpty(propertyTable.userPW) then
-        log:info('PiwigoAPI:login - missing host, username or password',
-            "Error: Piwigo server URL, username or password is empty.")
+    if not PiwigoAPI.hasCredentials(propertyTable) then
+        log:info('PiwigoAPI:login - missing host or credentials (' .. PiwigoAPI.authMode(propertyTable) .. ' mode)')
         return false
     end
+
+    -- #75: an API key needs no login and no shared session: it is checked once per task
+    if PiwigoAPI.usesApiKey(propertyTable) then
+        local rv = PiwigoAPI.keyConnect(propertyTable)
+        -- the user name comes from the key: the default connection name can only be set now
+        if rv and utils.nilOrEmpty(propertyTable.LR_publish_connectionName)
+            and not utils.nilOrEmpty(propertyTable.userName) then
+            propertyTable.LR_publish_connectionName = tostring(propertyTable.userName) .. "@" .. propertyTable.host
+        end
+        return rv
+    end
+
     -- set default connectionname if blank
     if not (propertyTable.LR_publish_connectionName) or propertyTable.LR_publish_connectionName == "" then
         propertyTable.LR_publish_connectionName = propertyTable.userName .. "@" .. propertyTable.host
@@ -1637,6 +1783,116 @@ function PiwigoAPI.login(propertyTable)
     -- #16: reuse the session shared by all tasks; a real pwg.session.login (pwConnect) only happens
     -- when none is usable, and never two at the same time
     return PWConnectionManager.ensureConnection(propertyTable)
+end
+
+-- *************************************************
+-- #75: connection with a personal API key. One pwg.session.getStatus tells who the key belongs to,
+-- with which status, on which Piwigo version; nothing is created on the server.
+-- A key already accepted in this task is not checked again (no HTTP call): a key revoked meanwhile
+-- shows as a 401 on the next request, which clears the check (PiwigoAPI.forgetApiKeyCheck).
+function PiwigoAPI.keyConnect(propertyTable)
+    local key = PiwigoAPI.cleanApiKey(propertyTable.PWP_apiKey)
+    local host = propertyTable.host
+    if propertyTable.Connected and propertyTable._apiKeyChecked == key then
+        return true
+    end
+    -- In the dialog the fields can change while Piwigo is answering: the answer is then about
+    -- something that is no longer typed. Nothing is concluded from it, and nothing is shown.
+    local function changedMeanwhile()
+        if propertyTable.host ~= host or PiwigoAPI.cleanApiKey(propertyTable.PWP_apiKey) ~= key
+            or not PiwigoAPI.usesApiKey(propertyTable) then
+            log:info("PiwigoAPI.keyConnect - connection settings changed during the check, result ignored")
+            return true
+        end
+        return false
+    end
+
+    log:info("PiwigoAPI.keyConnect")
+    propertyTable.pwurl = propertyTable.host .. "/ws.php?format=json"
+    propertyTable.Connected = false
+    propertyTable.ConCheck = true
+    propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
+    propertyTable.userStatus = ""
+    propertyTable._apiKeyChecked = nil
+    -- never carry a session over from an earlier password connection
+    propertyTable.SessionCookie = ""
+    propertyTable.cookies = nil
+    propertyTable.cookieHeader = nil
+
+    local cannotConnect = LOC "$$$/Piwigo/PiwigoAPI/CannotLogPiwigo=Cannot log in to Piwigo"
+
+    if not PiwigoAPI.isApiKeyFormat(key) then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/ApiKeyBadFormat=This API key is incomplete",
+            LOC "$$$/Piwigo/PiwigoAPI/ApiKeyBadFormatInfo=Piwigo gives two values when a key is created:\n- the ID, which looks like pkid-20260101-abcdefghij0123456789\n- the secret, 40 letters and digits\n\nCopy each one into its field. Piwigo shows the secret only once: if you no longer have it, create a new key in your Piwigo profile.")
+        return false
+    end
+
+    local getResponse = httpGet(propertyTable.pwurl, { { name = "method", value = "pwg.session.getStatus" } },
+        PiwigoAPI.authHeaders(propertyTable))
+    -- #50: this reply tells whether the server prints PHP output around its JSON
+    reportServerNoise(host, getResponse)
+    if changedMeanwhile() then
+        return false
+    end
+
+    if getResponse.httpStatus == 401 then
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/ApiKeyRefused=Piwigo refused this API key",
+            LOC("$$$/Piwigo/PiwigoAPI/ApiKeyRefusedInfo=The key is unknown to ^1, has expired or has been revoked.\n\nCheck it in your Piwigo profile (API Keys), or create a new one and enter it in the publish service settings.",
+                tostring(propertyTable.host)))
+        return false
+    end
+    if getResponse.errorMessage or getResponse.status ~= "ok" or type(getResponse.response) ~= "table"
+        or type(getResponse.response.result) ~= "table" then
+        LrDialogs.message(cannotConnect, tostring(propertyTable.host) .. "\n\n" ..
+            (getResponse.errorMessage or LOC "$$$/Piwigo/PiwigoAPI/UnknownError=Unknown error"))
+        return false
+    end
+
+    local result = getResponse.response.result
+    if result.connected_with ~= "api_key" then
+        -- The header was ignored: Piwigo older than 16.1, or something between Lightroom and Piwigo
+        -- drops it. Piwigo says how each request was authenticated (connected_with, since 16.0);
+        -- the status alone is not enough, since a session cookie left by an earlier password
+        -- connection would answer "webmaster" in place of the key.
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/ApiKeyIgnored=This Piwigo did not take the API key into account",
+            LOC("$$$/Piwigo/PiwigoAPI/ApiKeyIgnoredInfo=API keys need Piwigo 16.1 or later (version of this gallery: ^1).\n\nOn an older Piwigo, choose the user name and password instead. On a recent one, the server (proxy, firewall) may be removing the X-PIWIGO-API header.",
+                tostring(result.version or LOC "$$$/Piwigo/PiwigoAPI/VersionNotGiven=not given")))
+        return false
+    end
+    if result.status ~= "webmaster" then
+        -- same rule and same message as a password connection (pwGetSessionStatus)
+        LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/LogPiwigoSuccessfulBut=Log in to Piwigo successful but user does not have Webmaster status")
+        return false
+    end
+
+    -- the key says who publishes: the user name is never typed in this mode.
+    -- It is written in the dialog only (savedUsername is set by PublishDialogSections.startDialog),
+    -- to be saved with the service. Anywhere else the saved name is left as it is, even empty:
+    -- with the host and the service name, it is what finds the publish service (getPublishService).
+    local keyUser = result.username
+    if not utils.nilOrEmpty(keyUser) and propertyTable.userName ~= keyUser then
+        if propertyTable.savedUsername ~= nil then
+            propertyTable.userName = keyUser
+        else
+            log:info("PiwigoAPI.keyConnect - the key belongs to " .. tostring(keyUser) ..
+                ", the service was saved for " .. tostring(propertyTable.userName))
+        end
+    end
+    if propertyTable.savedUsername ~= nil and propertyTable.savedUsername ~= propertyTable.userName then
+        propertyTable.unsavedConnectionChanges = true -- dialog only: the key belongs to another user than the saved one
+    end
+    applySessionStatus(propertyTable, result)
+    propertyTable._apiKeyChecked = key
+    -- like a reused session (#16), nothing else is loaded here: the tag list and the server plugin
+    -- probe are fetched by the code that needs them
+    return true
+end
+
+-- *************************************************
+-- #75: the next PiwigoAPI.login checks the key again (after a 401, or when the connection fields change)
+function PiwigoAPI.forgetApiKeyCheck(propertyTable)
+    propertyTable._apiKeyChecked = nil
+    propertyTable.Connected = false
 end
 
 -- *************************************************
@@ -1829,12 +2085,7 @@ function PiwigoAPI.getInfos(propertyTable)
         value = "pwg.getInfos"
     } }
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     if getResponse.errorMessage or (not getResponse.response) then
         log:info("PiwigoAPI.getInfos - Params\n" .. utils.serialiseForLog(Params))
@@ -1885,12 +2136,7 @@ function PiwigoAPI.getCommentInfos(propertyTable)
         value = "pwg.userComments.getList"
     } }
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     -- httpGet returns an envelope { status, response, errorMessage }: Piwigo's reply is in `response`
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     local reply = getResponse.response
@@ -2085,12 +2331,7 @@ function PiwigoAPI.pwCategoriesGet(propertyTable, thisCat, quiet)
     end
 
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     if getResponse.status == "ok" and getResponse.response and not getResponse.errorMessage then
         local allCats = getResponse.response.result.categories
@@ -2151,13 +2392,7 @@ function PiwigoAPI.pwCategoriesMove(propertyTable, info, thisCat, newCat, callSt
         value = propertyTable.token
     } }
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            --value = propertyTable.cookies
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     local parseResp
     if httpResponse then
@@ -2238,12 +2473,7 @@ function PiwigoAPI.pwCategoriesAdd(propertyTable, info, metaData, callStatus)
     end
 
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
 
     if getResponse.errorMessage or (not getResponse.response) then
@@ -2320,13 +2550,7 @@ function PiwigoAPI.pwCategoriesDelete(propertyTable, info, metaData, callStatus)
         value = propertyTable.token
     } }
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            --value = propertyTable.cookies
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     local parseResp
     if httpResponse then
@@ -2438,13 +2662,7 @@ function PiwigoAPI.pwCategoriesSetinfo(propertyTable, info, metaData)
     end
     local params = PiwigoAPI.categorySetInfoParams(propertyTable, metaData, serverPluginAvailable)
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            --value = propertyTable.cookies
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     local body
     if httpResponse then
@@ -2490,12 +2708,7 @@ function PiwigoAPI.pwCategoriesSetSortOrder(propertyTable, categoryId, imageOrde
     }
 
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     local body
     if httpResponse then
@@ -2774,12 +2987,7 @@ function PiwigoAPI.checkPhoto(propertyTable, pwImageID)
     } }
 
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     if getResponse.errorMessage or (not getResponse.response) then
         rtnStatus.httpStatus = getResponse.status
@@ -2812,10 +3020,7 @@ function PiwigoAPI.getCategoryImages(propertyTable, categoryId)
         return callStatus
     end
 
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = { ["Cookie"] = propertyTable.cookieHeader }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
 
     local perPage = 500
     local page = 0
@@ -2993,6 +3198,11 @@ function PiwigoAPI.withTokenRetry(propertyTable, label, fn)
     -- Only for idempotent calls.
     local usedCookie = propertyTable.cookieHeader
     local callStatus = fn()
+    -- #75: an API key has no session to renew, a second try would get the same answer
+    if PiwigoAPI.usesApiKey(propertyTable) then
+        PiwigoAPI.noteApiKeyRejection(propertyTable, callStatus)
+        return callStatus
+    end
     if not callStatus.status and PiwigoAPI.isSessionRejected(callStatus) then
         log:info("PiwigoAPI.withTokenRetry - " .. tostring(label) .. ": session rejected, reconnecting and retrying")
         if PWConnectionManager.renew(propertyTable, usedCookie) then
@@ -3015,7 +3225,22 @@ function PiwigoAPI.isSessionRejected(callStatus)
     local padded = " " .. msg .. " "
     return string.find(msg, "token", 1, true) ~= nil
         or string.find(msg, "unauthorized", 1, true) ~= nil
+        or string.find(msg, "invalid api_key", 1, true) ~= nil -- #75: Piwigo's reply to a refused key
         or string.find(padded, "[^%d]401[^%d]") ~= nil
+end
+
+-- *************************************************
+-- #75: after a call that Piwigo refused as unauthenticated, forget that the key was accepted, so
+-- the next PiwigoAPI.login asks Piwigo again and tells the user if the key has expired or been
+-- revoked, instead of every following request failing on its own. No effect in password mode.
+function PiwigoAPI.noteApiKeyRejection(propertyTable, callStatus)
+    if callStatus and not callStatus.status and PiwigoAPI.usesApiKey(propertyTable)
+        and PiwigoAPI.isSessionRejected(callStatus) then
+        log:info("PiwigoAPI.noteApiKeyRejection - request refused, the API key will be checked again")
+        PiwigoAPI.forgetApiKeyCheck(propertyTable)
+        return true
+    end
+    return false
 end
 
 -- *************************************************
@@ -3156,13 +3381,7 @@ function PiwigoAPI.updateGallery(propertyTable, exportFilename, metaData)
 
 
     local status, statusDes
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            --value = propertyTable.cookies
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     if httpHeaders.status == 201 or httpHeaders.status == 200 then
         local response = PiwigoAPI.decodeJsonTolerant(httpResponse)
@@ -3208,12 +3427,7 @@ function PiwigoAPI.updateGallery(propertyTable, exportFilename, metaData)
                 name = "category_id",
                 value = metaData.Albumid
             } }
-            local headers = {}
-            if propertyTable.cookieHeader ~= nil then
-                headers = {
-                    ["Cookie"] = propertyTable.cookieHeader
-                }
-            end
+            local headers = PiwigoAPI.authHeaders(propertyTable)
             local getResponse = httpGet(propertyTable.pwurl, params, headers)
             if getResponse.errorMessage or (not getResponse.response) then
                 log:info("PiwigoAPI.updateGallery - params \n" .. utils.serialiseForLog(params))
@@ -3284,6 +3498,8 @@ function PiwigoAPI.updateGallery(propertyTable, exportFilename, metaData)
         end
         LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/CannotUpload=Cannot upload" .. " - " .. metaData.fileName .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Piwigo3=to Piwigo" .. " - " .. status, statusDes)
         callStatus.statusMsg = LOC "$$$/Piwigo/PiwigoAPI/CannotUpload=Cannot upload" .. " - " .. metaData.fileName .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Piwigo3=to Piwigo" .. " - " .. status .. ", " .. statusDes
+        -- #75: a refused API key is checked again before the next photo, which stops the batch with one clear message
+        PiwigoAPI.noteApiKeyRejection(propertyTable, callStatus)
     end
     return callStatus
 end
@@ -3451,13 +3667,7 @@ function PiwigoAPI.deletePhoto(propertyTable, pwCatID, pwImageID, callStatus)
         value = propertyTable.token
     } }
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = {
-            field = "Cookie",
-            --value = propertyTable.cookies
-            value = propertyTable.SessionCookie
-        }
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
 
     local body
     if httpResponse then
@@ -3925,12 +4135,7 @@ function PiwigoAPI.getTagList(propertyTable)
             value = "pwg.tags.getAdminList"
         } }
     -- build headers to include cookies from pwConnect call
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, Params, headers)
     if getResponse.errorMessage or (not getResponse.response) then
         LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/PiwigoapiGettaglistCannotGet=PiwigoAPI.getTagList - cannot get tag list from Piwigo" .. " -",
@@ -3975,12 +4180,7 @@ function PiwigoAPI.createTags(propertyTable, missingTags)
         } }
 
         -- build headers to include cookies from pwConnect call
-        local headers = {}
-        if propertyTable.cookieHeader ~= nil then
-            headers = {
-                ["Cookie"] = propertyTable.cookieHeader
-            }
-        end
+        local headers = PiwigoAPI.authHeaders(propertyTable)
         local getResponse = httpGet(propertyTable.pwurl, Params, headers)
         if getResponse.errorMessage or (not getResponse.response) then
             LrDialogs.message(LOC "$$$/Piwigo/PiwigoAPI/CannotAddTag=Cannot add tag" .. " " .. tagString .. " " .. LOC "$$$/Piwigo/PiwigoAPI/Piwigo3=to Piwigo" .. " -",
@@ -4008,19 +4208,14 @@ function PiwigoAPI.httpPostMultiPart(propertyTable, params)
     -- LrHttp.postMultipart( url, content, headers, timeout, callbackFn, suppressFormData )
     local postResponse = {}
     local postHeaders = {}
-    local sendHeaders = {
-        field = "Cookie",
-        value = propertyTable.SessionCookie
-    }
+    local sendHeaders = PiwigoAPI.authMultipartHeaders(propertyTable)
 
     local method = ""
     for _, p in ipairs(params) do
         if p.name == "method" then method = tostring(p.value) end
     end
 
-    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-        headers = sendHeaders
-    })
+    local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, sendHeaders)
 
     -- Transport-level failure (no HTTP status at all, e.g. WinHTTP 12032 "operation must be retried"
     -- on a keep-alive connection closed by the server): retry once. Not for addComment, which is
@@ -4030,9 +4225,7 @@ function PiwigoAPI.httpPostMultiPart(propertyTable, params)
         log:info("PiwigoAPI.httpPostMultiPart - " .. method .. " transport error (" ..
             tostring(errName):gsub("%s+$", "") .. "), retrying once")
         LrTasks.sleep(1)
-        httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-            headers = sendHeaders
-        })
+        httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, sendHeaders)
     end
 
     local body
@@ -4199,8 +4392,10 @@ function PiwigoAPI.hasPiwigoPublishServerPlugin(propertyTable, forceRefresh)
     -- Some Lightroom callbacks pass a reduced publish settings table that has host/user
     -- but omits runtime session fields (Connected/cookieHeader). Re-login here so the
     -- capability probe can still call pwg.plugins.getList reliably.
-    if (not effectivePT.Connected) or utils.nilOrEmpty(effectivePT.cookieHeader) then
-        if not utils.nilOrEmpty(effectivePT.userName) and not utils.nilOrEmpty(effectivePT.userPW) then
+    -- #75: an API key connection has no cookie
+    if (not effectivePT.Connected) or
+        (not PiwigoAPI.usesApiKey(effectivePT) and utils.nilOrEmpty(effectivePT.cookieHeader)) then
+        if PiwigoAPI.hasCredentials(effectivePT) then
             local loginOk = PiwigoAPI.login(effectivePT)
             if originalPT and originalPT ~= effectivePT then
                 originalPT.Connected = effectivePT.Connected
@@ -4229,12 +4424,7 @@ function PiwigoAPI.hasPiwigoPublishServerPlugin(propertyTable, forceRefresh)
         end
     end
 
-    local headers = {}
-    if effectivePT.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = effectivePT.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(effectivePT)
 
     local getResponse = httpGet(effectivePT.pwurl, pluginParams, headers)
     local plugins = extractPluginsFromResponse(getResponse)
@@ -4351,12 +4541,7 @@ function PiwigoAPI.getServerVideoSupport(propertyTable)
         name = "method",
         value = "pwg.plugins.getList"
     } }
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local getResponse = httpGet(propertyTable.pwurl, pluginParams, headers)
     if getResponse.status == "ok" and getResponse.response and getResponse.response.result then
         local responseResult = getResponse.response.result
@@ -4404,12 +4589,7 @@ function PiwigoAPI.getServerVideoSupport(propertyTable)
         name = "method",
         value = "pwg.companion.getConfig"
     } }
-    local cfgHeaders = {}
-    if propertyTable.cookieHeader ~= nil then
-        cfgHeaders = {
-            ["Cookie"] = propertyTable.cookieHeader
-        }
-    end
+    local cfgHeaders = PiwigoAPI.authHeaders(propertyTable)
     local cfgResponse = httpGet(propertyTable.pwurl, configParams, cfgHeaders)
     if cfgResponse.status == "ok" and cfgResponse.response and cfgResponse.response.result then
         result.serverConfig = cfgResponse.response.result
@@ -4467,10 +4647,7 @@ end
 -- 5xx failure: the answer is then unknown and must not be cached. A Piwigo API error that kept its
 -- message (e.g. unknown method on a server without the companion) is a definitive "no".
 local function companionAnnounces(propertyTable, method)
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = { ["Cookie"] = propertyTable.cookieHeader }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local cfgResponse = httpGet(propertyTable.pwurl, { { name = "method", value = "pwg.companion.getConfig" } }, headers)
     local supported = false
     if cfgResponse.status == "ok" and cfgResponse.response and type(cfgResponse.response.result) == "table" then
@@ -4582,10 +4759,7 @@ function PiwigoAPI.listFormatMismatches(propertyTable, imageIds)
     -- (pwg.companion.listFormatMismatches). Sent in chunks of 200 ids to keep URLs short.
     -- Returns { status, statusMsg, images = { {id, file, path}, ... } }
     local callStatus = { status = true, statusMsg = "", images = {} }
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = { ["Cookie"] = propertyTable.cookieHeader }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
     local chunkSize = 200
     for first = 1, #imageIds, chunkSize do
         local params = { { name = "method", value = "pwg.companion.listFormatMismatches" } }
@@ -4648,10 +4822,7 @@ function PiwigoAPI.uploadVideoChunked(propertyTable, filePath, metaData, chunkSi
     local callStatus = { status = false, remoteid = "", remoteurl = "", statusMsg = "" }
     chunkSizeBytes = chunkSizeBytes or (512 * 1024)
 
-    local headers = {}
-    if propertyTable.cookieHeader ~= nil then
-        headers = { ["Cookie"] = propertyTable.cookieHeader }
-    end
+    local headers = PiwigoAPI.authHeaders(propertyTable)
 
     -- Open file
     local fh = io.open(filePath, "rb")
@@ -4717,9 +4888,7 @@ function PiwigoAPI.uploadVideoChunked(propertyTable, filePath, metaData, chunkSi
             table.insert(params, { name = "update_mode", value = "true" })
         end
 
-        local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, {
-            headers = { field = "Cookie", value = propertyTable.SessionCookie }
-        })
+        local httpResponse, httpHeaders = LrHttp.postMultipart(propertyTable.pwurl, params, PiwigoAPI.authMultipartHeaders(propertyTable))
         LrFileUtils.delete(tmpPath)
 
         if not httpHeaders or (httpHeaders.status ~= 200 and httpHeaders.status ~= 201) then

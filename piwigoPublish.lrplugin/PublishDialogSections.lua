@@ -33,6 +33,9 @@ function PublishDialogSections.startDialog(propertyTable)
 		propertyTable.userName = nil
 		propertyTable.userPW = nil
 		propertyTable.host = nil
+		propertyTable.PWP_apiKey = nil
+		-- #75: a new service starts with an API key; user name and password stay one click away
+		propertyTable.PWP_authMode = "apikey"
 		propertyTable.Connected = false
 		propertyTable.ConCheck = true
 		propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
@@ -42,9 +45,38 @@ function PublishDialogSections.startDialog(propertyTable)
 	propertyTable.savedHost = propertyTable.host or ""
 	propertyTable.savedUsername = propertyTable.userName or ""
 	propertyTable.unsavedConnectionChanges = false
+	-- #75: a service saved before the choice existed shows the mode it has been working with
+	propertyTable.PWP_authMode = PiwigoAPI.authMode(propertyTable)
+	-- the stored key is "ID:secret"; the dialog has one field for each (not stored themselves)
+	propertyTable.apiKeyId, propertyTable.apiKeySecret = PiwigoAPI.splitApiKey(propertyTable.PWP_apiKey)
+	local function apiKeyFieldsChanged()
+		-- a whole key ("ID:secret") pasted in one field goes to both; an empty part leaves the
+		-- other field as it is
+		local typedId = PiwigoAPI.cleanApiKey(propertyTable.apiKeyId)
+		local typedSecret = PiwigoAPI.cleanApiKey(propertyTable.apiKeySecret)
+		if string.find(typedId, ":", 1, true) then
+			local pastedId, pastedSecret = PiwigoAPI.splitApiKey(typedId)
+			if pastedSecret ~= "" then
+				propertyTable.apiKeySecret = pastedSecret
+			end
+			propertyTable.apiKeyId = pastedId
+		elseif string.find(typedSecret, ":", 1, true) then
+			local pastedId, pastedSecret = PiwigoAPI.splitApiKey(typedSecret)
+			if pastedId ~= "" then
+				propertyTable.apiKeyId = pastedId
+			end
+			propertyTable.apiKeySecret = pastedSecret
+		end
+		propertyTable.PWP_apiKey = PiwigoAPI.joinApiKey(propertyTable.apiKeyId, propertyTable.apiKeySecret)
+	end
+	propertyTable:addObserver('apiKeyId', apiKeyFieldsChanged)
+	propertyTable:addObserver('apiKeySecret', apiKeyFieldsChanged)
+
 	propertyTable:addObserver('host', PiwigoAPI.ConnectionChange)
+	propertyTable:addObserver('PWP_authMode', PiwigoAPI.ConnectionChange)
 	propertyTable:addObserver('userName', PiwigoAPI.ConnectionChange)
 	propertyTable:addObserver('userPW', PiwigoAPI.ConnectionChange)
+	propertyTable:addObserver('PWP_apiKey', PiwigoAPI.ConnectionChange)
 
 	-- try to login
 	LrTasks.startAsyncTask(function()
@@ -64,6 +96,14 @@ function PublishDialogSections.endDialog(propertyTable, why)
 		propertyTable.savedHost = propertyTable.host
 		propertyTable.savedUsername = propertyTable.userName
 		propertyTable.unsavedConnectionChanges = false
+		-- #75: once the chosen mode is known to work, the secret of the other one is not kept
+		if propertyTable.Connected then
+			if PiwigoAPI.usesApiKey(propertyTable) then
+				propertyTable.userPW = ""
+			else
+				propertyTable.PWP_apiKey = ""
+			end
+		end
 	end
 end
 
@@ -71,6 +111,29 @@ end
 local function connectionDialog(f, propertyTable, pwInstance)
 	local bind = LrView.bind
 	local share = LrView.share
+
+	-- #75: which set of fields shows
+	local isKeyMode = bind { key = 'PWP_authMode', transform = function(value) return value == "apikey" end }
+	local isPasswordMode = bind { key = 'PWP_authMode', transform = function(value) return value ~= "apikey" end }
+
+	-- one button per mode, after the last field to fill in
+	local function checkConnectionButton(visible)
+		return f:push_button {
+			visible = visible,
+			title = LOC "$$$/Piwigo/PublishDialogSections/CheckConnection=Check Connection",
+			enabled = bind('ConCheck', propertyTable),
+			font = "<system/bold>",
+			action = function()
+				LrTasks.startAsyncTask(function()
+					if not PiwigoAPI.login(propertyTable) then
+						LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/ConnectionNotSuccessful=Connection NOT successful")
+					else
+						PiwigoAPI.refreshServerPluginStatus(propertyTable, true)
+					end
+				end)
+			end,
+		}
+	end
 
 	return {
 		title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoHostSettings=Piwigo Host Settings",
@@ -92,7 +155,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 				title = LOC "$$$/Piwigo/PublishDialogSections/PiwigoHostColon=Piwigo Host:",
 				font = "<system/bold>",
 				alignment = 'left',
-				-- Width shared by the three labels: the column follows the longest one, whatever the language (#24)
+				-- Width shared by all the labels: the column follows the longest one, whatever the language (#24)
 				width = share 'connectionLabelWidth',
 			},
 			f:edit_field {
@@ -112,7 +175,7 @@ local function connectionDialog(f, propertyTable, pwInstance)
 			},
 		},
 
-		-- Username
+		-- #75: how to sign in
 		f:spacer { height = 1 },
 		f:row {
 			f:static_text {
@@ -121,53 +184,171 @@ local function connectionDialog(f, propertyTable, pwInstance)
 				width_in_chars = 7,
 			},
 			f:static_text {
-				title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
+				title = LOC "$$$/Piwigo/PublishDialogSections/SignInWithColon=Sign in with:",
 				font = "<system/bold>",
 				alignment = 'left',
 				width = share 'connectionLabelWidth',
-				visible = bind 'hasNoError',
 			},
-			f:edit_field {
-				value = bind 'userName',
-				alignment = 'left',
-				width_in_chars = 30,
+			f:radio_button {
+				title = LOC "$$$/Piwigo/PublishDialogSections/ApiKeyMode=API key (Piwigo 16.1 or later)",
+				value = bind 'PWP_authMode',
+				checked_value = "apikey",
+			},
+			f:radio_button {
+				title = LOC "$$$/Piwigo/PublishDialogSections/PasswordMode=User name and password",
+				value = bind 'PWP_authMode',
+				checked_value = "password",
 			},
 		},
 
-		-- Password
+		-- The fields of the two modes share the same place: only those of the chosen mode show.
+		-- `visible` is set on every control: on the column alone, both sets were drawn on top of each other
 		f:spacer { height = 1 },
-		f:row {
-			f:static_text {
-				title = "",
-				alignment = 'left',
-				width_in_chars = 7,
+		f:view {
+			place = 'overlapping',
+			fill_horizontal = 1,
+
+			-- API key: the two values Piwigo gives when a key is created
+			f:column {
+				visible = isKeyMode,
+				spacing = f:control_spacing(),
+				f:row {
+					f:static_text {
+						title = "",
+						alignment = 'left',
+						width_in_chars = 7,
+					},
+					f:static_text {
+						visible = isKeyMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/ApiKeyIdColon=Key ID:",
+						font = "<system/bold>",
+						alignment = 'left',
+						width = share 'connectionLabelWidth',
+					},
+					f:edit_field {
+						visible = isKeyMode,
+						value = bind 'apiKeyId',
+						-- stored as typed or pasted, without waiting for the field to lose the focus:
+						-- Check Connection is often clicked straight after the paste
+						immediate = true,
+						alignment = 'left',
+						width_in_chars = 30,
+						tooltip = LOC "$$$/Piwigo/PublishDialogSections/ApiKeyIdTip=The ID of your key, as shown in your Piwigo profile: pkid-...",
+					},
+					f:push_button {
+						visible = isKeyMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/GetApiKey=Get an API key...",
+						font = "<system>",
+						tooltip = LOC "$$$/Piwigo/PublishDialogSections/GetApiKeyTip=Opens your Piwigo profile in the browser. Sign in, open API Keys, create a key, then copy its ID and its secret into these two fields. Piwigo shows the secret only once.",
+						action = function()
+							if utils.nilOrEmpty(propertyTable.host) then
+								LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/EnterHostFirst=Enter the Piwigo Host address first.")
+							else
+								LrHttp.openUrlInBrowser(PiwigoAPI.profileUrl(propertyTable.host))
+							end
+						end,
+					},
+				},
+				f:row {
+					f:static_text {
+						title = "",
+						alignment = 'left',
+						width_in_chars = 7,
+					},
+					f:static_text {
+						visible = isKeyMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/ApiKeySecretColon=Secret:",
+						font = "<system/bold>",
+						alignment = 'left',
+						width = share 'connectionLabelWidth',
+					},
+					f:password_field {
+						visible = isKeyMode,
+						value = bind 'apiKeySecret',
+						immediate = true,
+						alignment = 'left',
+						width_in_chars = 30,
+					},
+					checkConnectionButton(isKeyMode),
+				},
+				f:row {
+					f:static_text {
+						title = "",
+						alignment = 'left',
+						width_in_chars = 7,
+					},
+					f:static_text {
+						visible = isKeyMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
+						font = "<system/bold>",
+						alignment = 'left',
+						width = share 'connectionLabelWidth',
+					},
+					-- never typed in this mode: Piwigo says who the key belongs to
+					f:static_text {
+						visible = isKeyMode,
+						-- until the key has answered, the stored name may be the one a password
+						-- connection left: it is kept (it identifies the service) but not shown
+						title = bind {
+							keys = { 'userName', 'Connected' },
+							operation = function(_, values)
+								if not values.Connected or utils.nilOrEmpty(values.userName) then
+									return LOC "$$$/Piwigo/PublishDialogSections/UserFromKey=(read from the key when connecting)"
+								end
+								return values.userName
+							end,
+						},
+						alignment = 'left',
+						width_in_chars = 30,
+					},
+				},
 			},
-			f:static_text {
-				title = LOC "$$$/Piwigo/PublishDialogSections/PasswordColon=Password:",
-				font = "<system/bold>",
-				alignment = 'left',
-				width = share 'connectionLabelWidth',
-				visible = bind 'hasNoError',
-			},
-			f:password_field {
-				value = bind 'userPW',
-				alignment = 'left',
-				width_in_chars = 30,
-			},
-			-- Placé après le dernier champ : à cliquer une fois host / user / password renseignés
-			f:push_button {
-				title = LOC "$$$/Piwigo/PublishDialogSections/CheckConnection=Check Connection",
-				enabled = bind('ConCheck', propertyTable),
-				font = "<system/bold>",
-				action = function()
-					LrTasks.startAsyncTask(function()
-						if not PiwigoAPI.login(propertyTable) then
-							LrDialogs.message(LOC "$$$/Piwigo/PublishDialogSections/ConnectionNotSuccessful=Connection NOT successful")
-						else
-							PiwigoAPI.refreshServerPluginStatus(propertyTable, true)
-						end
-					end)
-				end,
+
+			-- User name and password
+			f:column {
+				visible = isPasswordMode,
+				spacing = f:control_spacing(),
+				f:row {
+					f:static_text {
+						title = "",
+						alignment = 'left',
+						width_in_chars = 7,
+					},
+					f:static_text {
+						visible = isPasswordMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/UserNameColon=User Name:",
+						font = "<system/bold>",
+						alignment = 'left',
+						width = share 'connectionLabelWidth',
+					},
+					f:edit_field {
+						visible = isPasswordMode,
+						value = bind 'userName',
+						alignment = 'left',
+						width_in_chars = 30,
+					},
+				},
+				f:row {
+					f:static_text {
+						title = "",
+						alignment = 'left',
+						width_in_chars = 7,
+					},
+					f:static_text {
+						visible = isPasswordMode,
+						title = LOC "$$$/Piwigo/PublishDialogSections/PasswordColon=Password:",
+						font = "<system/bold>",
+						alignment = 'left',
+						width = share 'connectionLabelWidth',
+					},
+					f:password_field {
+						visible = isPasswordMode,
+						value = bind 'userPW',
+						alignment = 'left',
+						width_in_chars = 30,
+					},
+					checkConnectionButton(isPasswordMode),
+				},
 			},
 		},
 
@@ -825,7 +1006,7 @@ function PublishDialogSections.sectionsForTopOfDialog(f, propertyTable)
 	local conDlg = connectionDialog(f, propertyTable)
 	local prefDlg = prefsDialog(f, propertyTable)
 	local videoDlg = vtk_ui.videoDialog(f, propertyTable)
-	if utils.nilOrEmpty(propertyTable.host) or utils.nilOrEmpty(propertyTable.userName) or utils.nilOrEmpty(propertyTable.userPW) then
+	if not PiwigoAPI.hasCredentials(propertyTable) then
 		propertyTable.Connected = false
 		propertyTable.ConCheck = true
 		propertyTable.ConStatus = LOC "$$$/Piwigo/PiwigoAPI/NotConnected=Not Connected"
